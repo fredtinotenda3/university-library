@@ -1,39 +1,25 @@
 "use client";
 
 import { IKImage, ImageKitProvider, IKUpload, IKVideo } from "imagekitio-next";
-import config from "@/lib/config";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Image from "next/image";
+import config from "@/lib/config";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-const {
-  env: {
-    imagekit: { publicKey, urlEndpoint },
-  },
-} = config;
+const { publicKey, urlEndpoint } = config.env.imagekit;
 
-// IMPORTANT: Fix the authenticator to return the correct format
 const authenticator = async () => {
-  try {
-    const response = await fetch("/api/auth/imagekit");
-    
-    if (!response.ok) {
-      throw new Error(`Authentication failed: ${response.status}`);
-    }
-    
-    const data = await response.json();
-    
-    // Return in the format ImageKit expects
-    return {
-      token: data.token,
-      expire: data.expire,
-      signature: data.signature
-    };
-  } catch (error) {
-    console.error("Authenticator error:", error);
-    throw error;
+  const response = await fetch("/api/imagekit", { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(
+      response.status === 429
+        ? "Too many upload attempts. Please wait a few minutes."
+        : `Upload authorisation failed (${response.status})`,
+    );
   }
+  const { signature, expire, token } = await response.json();
+  return { token, expire, signature };
 };
 
 interface Props {
@@ -44,128 +30,89 @@ interface Props {
   variant: "dark" | "light";
   onFileChange: (filePath: string) => void;
   value?: string;
+  /** Private files (member ID documents) are never served publicly. */
+  isPrivateFile?: boolean;
 }
 
+const LIMIT_MB = { image: 10, video: 50 } as const;
+
 const FileUpload = ({
-  type,
-  accept,
-  placeholder,
-  folder,
-  variant,
-  onFileChange,
-  value,
+  type, accept, placeholder, folder, variant, onFileChange, value, isPrivateFile = false,
 }: Props) => {
-  const ikUploadRef = useRef<any>(null);
-  const [file, setFile] = useState<{ filePath: string | null }>({
-    filePath: value ?? null,
-  });
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const statusId = useId();
+  const [filePath, setFilePath] = useState<string | null>(value || null);
   const [progress, setProgress] = useState(0);
 
   const styles = {
-    button:
-      variant === "dark"
-        ? "bg-dark-300"
-        : "bg-light-600 border-gray-100 border",
+    button: variant === "dark" ? "bg-dark-300" : "bg-light-600 border-gray-100 border",
     placeholder: variant === "dark" ? "text-light-100" : "text-slate-500",
     text: variant === "dark" ? "text-light-100" : "text-dark-400",
   };
 
-  const onError = (error: any) => {
-    console.error("Upload error:", error);
-    toast({
-      title: `${type} upload failed`,
-      description: error?.message || `Your ${type} could not be uploaded.`,
-      variant: "destructive",
-    });
-  };
+  const fail = (description: string) =>
+    toast({ title: `${type === "image" ? "Image" : "Video"} upload failed`, description, variant: "destructive" });
 
-  const onSuccess = (res: any) => {
-    console.log("Upload success:", res);
-    setFile({ filePath: res.filePath });
-    onFileChange(res.filePath);
-    toast({
-      title: `${type} uploaded successfully`,
-      description: "File has been uploaded!",
-    });
-  };
-
-  const onUploadProgress = (progressEvent: any) => {
-    if (progressEvent.lengthComputable) {
-      const percent = Math.round((progressEvent.loaded / progressEvent.total) * 100);
-      setProgress(percent);
+  const onValidate = (file: File) => {
+    if (file.size > LIMIT_MB[type] * 1024 * 1024) {
+      fail(`Please choose a file smaller than ${LIMIT_MB[type]}MB.`);
+      return false;
     }
-  };
-
-  const onUploadStart = () => {
-    setProgress(0);
+    if (!file.type.startsWith(`${type}/`)) {
+      fail(`That is not ${type === "image" ? "an image" : "a video"} file.`);
+      return false;
+    }
+    return true;
   };
 
   return (
-    <ImageKitProvider
-      publicKey={publicKey}
-      urlEndpoint={urlEndpoint}
-      authenticator={authenticator}
-    >
-      <div className="space-y-2">
-        <button
-          type="button"
-          className={cn("upload-btn", styles.button)}
-          onClick={() => {
-            if (ikUploadRef.current) {
-              ikUploadRef.current.click();
-            }
-          }}
-        >
-          <Image
-            src="/icons/upload.svg"
-            alt="upload-icon"
-            width={20}
-            height={20}
-            className="object-contain"
-          />
-          <p className={cn("text-base", styles.placeholder)}>{placeholder}</p>
-        </button>
+    <ImageKitProvider publicKey={publicKey} urlEndpoint={urlEndpoint} authenticator={authenticator}>
+      <IKUpload
+        ref={inputRef}
+        onError={(e: { message?: string }) => { setProgress(0); fail(e?.message || "Please try again."); }}
+        onSuccess={(res: { filePath: string }) => {
+          setFilePath(res.filePath);
+          setProgress(0);
+          onFileChange(res.filePath);
+          toast({ title: "Upload complete", description: "Your file was uploaded." });
+        }}
+        useUniqueFileName
+        isPrivateFile={isPrivateFile}
+        validateFile={onValidate}
+        onUploadStart={() => setProgress(1)}
+        onUploadProgress={({ loaded, total }: ProgressEvent) => setProgress(Math.max(1, Math.round((loaded / total) * 100)))}
+        folder={folder}
+        accept={accept}
+        className="hidden"
+        tabIndex={-1}
+      />
 
-        <IKUpload
-          ref={ikUploadRef}
-          onError={onError}
-          onSuccess={onSuccess}
-          onUploadProgress={onUploadProgress}
-          onUploadStart={onUploadStart}
-          useUniqueFileName={true}
-          folder={folder}
-          accept={accept}
-          className="hidden"
-        />
+      <button
+        type="button"
+        className={cn("upload-btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", styles.button)}
+        onClick={() => inputRef.current?.click()}
+        aria-describedby={statusId}
+      >
+        <Image src="/icons/upload.svg" alt="" width={20} height={20} className="object-contain" />
+        <span className={cn("text-base", styles.placeholder)}>{filePath ? "Replace file" : placeholder}</span>
+      </button>
 
-        {progress > 0 && progress < 100 && (
-          <div className="w-full rounded-full bg-gray-700 mt-2">
-            <div 
-              className="progress bg-green-500 text-xs text-center p-0.5 rounded-full" 
-              style={{ width: `${progress}%` }}
-            >
-              {progress}%
-            </div>
-          </div>
-        )}
+      <p id={statusId} role="status" className={cn("upload-filename", styles.text)}>
+        {progress > 0 && progress < 100 ? `Uploading… ${progress}%` : filePath ? "File uploaded ✓" : `Max ${LIMIT_MB[type]}MB`}
+      </p>
 
-        {file && file.filePath && (
-          <>
-            <p className={cn("upload-filename text-xs", styles.text)}>
-              {file.filePath.split('/').pop()}
-            </p>
-            {type === "image" && (
-              <IKImage
-                alt="uploaded-image"
-                path={file.filePath}
-                width={200}
-                height={200}
-                className="rounded-md mt-2"
-              />
-            )}
-          </>
-        )}
-      </div>
+      {progress > 0 && progress < 100 && (
+        <div className="w-full rounded-full bg-green-200" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+          <div className="progress" style={{ width: `${progress}%` }}>{progress}%</div>
+        </div>
+      )}
+
+      {filePath && !isPrivateFile && type === "image" && (
+        <IKImage alt="Uploaded preview" path={filePath} width={500} height={300} />
+      )}
+      {filePath && !isPrivateFile && type === "video" && (
+        <IKVideo path={filePath} controls className="h-96 w-full rounded-xl" />
+      )}
     </ImageKitProvider>
   );
 };

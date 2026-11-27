@@ -1,77 +1,62 @@
 "use client";
 
 import Image from "next/image";
-import { adminSideBarLinks } from "@/constants";
 import Link from "next/link";
-import { cn, getInitials } from "@/lib/utils";
 import { usePathname } from "next/navigation";
+import { adminSideBarLinks } from "@/constants";
+import { cn, getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Session } from "next-auth";
 
-const Sidebar = ({ session }: { session: Session }) => {
+interface Props {
+  institutionName: string;
+  user: { name: string; email: string };
+}
+
+const Sidebar = ({ institutionName, user }: Props) => {
   const pathname = usePathname();
 
   return (
-    <div className="admin-sidebar">
+    <aside className="admin-sidebar" aria-label="Admin">
       <div>
         <div className="logo">
-          <Image
-            src="/icons/admin/logo.svg"
-            alt="logo"
-            height={37}
-            width={37}
-          />
-          <h1>BookWise</h1>
+          <Image src="/icons/admin/logo.svg" alt="" height={37} width={37} />
+          <h1 className="line-clamp-2 text-lg">{institutionName}</h1>
         </div>
 
-        <div className="mt-10 flex flex-col gap-5">
+        <nav aria-label="Admin sections" className="mt-10 flex flex-col gap-3">
           {adminSideBarLinks.map((link) => {
-            const isSelected =
-              (link.route !== "/admin" &&
-                pathname.includes(link.route) &&
-                link.route.length > 1) ||
-              pathname === link.route;
-
+            const selected = link.route === "/admin" ? pathname === "/admin" : pathname.startsWith(link.route);
             return (
-              <Link href={link.route} key={link.route}>
-                <div
-                  className={cn(
-                    "link",
-                    isSelected && "bg-primary-admin shadow-sm"
-                  )}
-                >
-                  <div className="relative size-5">
-                    <Image
-                      src={link.img}
-                      alt="icon"
-                      fill
-                      className={`${isSelected ? "brightness-0 invert" : ""}  object-contain`}
-                    />
-                  </div>
-
-                  <p className={cn(isSelected ? "text-white" : "text-dark")}>
-                    {link.text}
-                  </p>
+              <Link
+                href={link.route}
+                key={link.route}
+                aria-current={selected ? "page" : undefined}
+                className={cn("link focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-admin", selected && "bg-primary-admin shadow-sm")}
+              >
+                <div className="relative size-5">
+                  <Image src={link.img} alt="" fill className={cn("object-contain", selected && "brightness-0 invert")} />
                 </div>
+                <p className={selected ? "text-white" : "text-dark-400"}>{link.text}</p>
               </Link>
             );
           })}
-        </div>
+        </nav>
+
+        <Link href="/" className="mt-6 block rounded-lg px-5 py-3 text-sm font-medium text-primary-admin hover:underline max-md:hidden">
+          ← Back to library
+        </Link>
       </div>
 
       <div className="user">
         <Avatar>
-          <AvatarFallback className="bg-amber-100">
-            {getInitials(session?.user?.name || "IN")}
-          </AvatarFallback>
+          <AvatarFallback className="bg-amber-100">{getInitials(user.name || "IN")}</AvatarFallback>
         </Avatar>
-
-        <div className="flex flex-col max-md:hidden">
-          <p className="font-semibold text-dark-200">{session?.user?.name}</p>
-          <p className="text-xs text-light-500">{session?.user?.email}</p>
+        <div className="flex min-w-0 flex-col max-md:hidden">
+          <p className="truncate font-semibold text-dark-200">{user.name}</p>
+          <p className="truncate text-xs text-light-500">{user.email}</p>
         </div>
       </div>
-    </div>
+    </aside>
   );
 };
 

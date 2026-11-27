@@ -1,29 +1,47 @@
 import Link from "next/link";
 import Image from "next/image";
 import { signOut } from "@/auth";
-import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import NavLinks from "@/components/NavLinks";
+import { navigationLinks } from "@/constants";
+import { getInitials } from "@/lib/utils";
+import { can } from "@/platform/auth/permissions";
+import type { AuthContext } from "@/platform/auth/context";
 
-const Header = () => {
+const Header = ({ ctx }: { ctx: AuthContext }) => {
+  const isStaff = can(ctx.role, ctx.status, "admin:access");
+  const links = isStaff
+    ? [...navigationLinks, { href: "/admin", label: "Admin" }]
+    : navigationLinks;
+
   return (
-    <header className="my-10 flex justify-between gap-5">
-      <Link href="/">
-        <Image src="/icons/logo.svg" alt="logo" width={40} height={40} />
+    <header className="my-6 flex flex-wrap items-center justify-between gap-4 xs:my-10">
+      <Link href="/" className="flex items-center gap-2 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${ctx.institutionName} home`}>
+        <Image src="/icons/logo.svg" alt="" width={40} height={40} />
+        <span className="hidden font-semibold text-white sm:block">{ctx.institutionName}</span>
       </Link>
 
-      <ul className="flex flex-row items-center gap-8">
-        <li>
-          <form
-            action={async () => {
-              "use server";
+      <nav aria-label="Main" className="order-3 w-full xs:order-none xs:w-auto">
+        <NavLinks links={links} />
+      </nav>
 
-              await signOut();
-            }}
-            className="mb-10"
-          >
-            <Button>Logout</Button>
-          </form>
-        </li>
-      </ul>
+      <div className="flex items-center gap-3">
+        <Link href="/my-profile" aria-label="My profile" className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <Avatar>
+            <AvatarFallback className="bg-amber-100">{getInitials(ctx.fullName)}</AvatarFallback>
+          </Avatar>
+        </Link>
+        <form
+          action={async () => {
+            "use server";
+            await signOut({ redirectTo: "/sign-in" });
+          }}
+        >
+          <button type="submit" className="rounded-md px-3 py-2 text-sm font-medium text-light-100 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            Log out
+          </button>
+        </form>
+      </div>
     </header>
   );
 };

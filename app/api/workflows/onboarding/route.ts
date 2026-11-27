@@ -1,80 +1,70 @@
 import { serve } from "@upstash/workflow/nextjs";
-import { db } from "@/database/drizzle";
-import { users } from "@/database/schema";
 import { eq } from "drizzle-orm";
-import { sendEmail } from "@/lib/workflow";
+import { users } from "@/database/schema";
+import { getDb } from "@/platform/db/client";
+import { sendEmail } from "@/platform/notifications/email";
+import {
+  activeEmail,
+  inactiveEmail,
+} from "@/platform/notifications/templates";
+import { z } from "zod";
 
-type UserState = "non-active" | "active";
+const payloadSchema = z.object({
+  email: z.string().email(),
+  fullName: z.string().min(1).max(255),
+});
+type InitialData = z.infer<typeof payloadSchema>;
 
-type InitialData = {
-  email: string;
-  fullName: string;
-};
+const DAY_SECONDS = 60 * 60 * 24;
+const INACTIVE_AFTER_DAYS = 3;
+const MAX_MONTHLY_CHECKS = 12; // bounded: the previous loop never terminated
 
-const ONE_DAY_IN_MS = 24 * 60 * 60 * 1000;
-const THREE_DAYS_IN_MS = 3 * ONE_DAY_IN_MS;
-const THIRTY_DAYS_IN_MS = 30 * ONE_DAY_IN_MS;
-
-const getUserState = async (email: string): Promise<UserState> => {
-  const user = await db
-    .select()
+async function isInactive(email: string): Promise<boolean> {
+  const [user] = await getDb()
+    .select({ last: users.lastActivityDate })
     .from(users)
     .where(eq(users.email, email))
     .limit(1);
+  if (!user?.last) return true;
+  const days = (Date.now() - new Date(user.last).getTime()) / (DAY_SECONDS * 1000);
+  return days > INACTIVE_AFTER_DAYS;
+}
 
-  if (user.length === 0) return "non-active";
+/**
+ * Authenticity: the Upstash `serve` handler verifies the QStash signature using
+ * QSTASH_CURRENT_SIGNING_KEY / QSTASH_NEXT_SIGNING_KEY, which must be set, and
+ * reads QSTASH_URL / QSTASH_TOKEN from the environment.
+ */
+const handler = serve<InitialData>(
+  async (context) => {
+    const { email, fullName } = payloadSchema.parse(context.requestPayload);
 
-  const lastActivityDate = new Date(user[0].lastActivityDate!);
-  const now = new Date();
-  const timeDifference = now.getTime() - lastActivityDate.getTime();
+    await context.sleep("wait-3-days", DAY_SECONDS * INACTIVE_AFTER_DAYS);
 
-  if (
-    timeDifference > THREE_DAYS_IN_MS &&
-    timeDifference <= THIRTY_DAYS_IN_MS
-  ) {
-    return "non-active";
-  }
-
-  return "active";
-};
-
-export const { POST } = serve<InitialData>(async (context) => {
-  const { email, fullName } = context.requestPayload;
-
-  // Welcome Email
-  await context.run("new-signup", async () => {
-    await sendEmail({
-      email,
-      subject: "Welcome to the platform",
-      message: `Welcome ${fullName}!`,
-    });
-  });
-
-  await context.sleep("wait-for-3-days", 60 * 60 * 24 * 3);
-
-  while (true) {
-    const state = await context.run("check-user-state", async () => {
-      return await getUserState(email);
-    });
-
-    if (state === "non-active") {
-      await context.run("send-email-non-active", async () => {
-        await sendEmail({
-          email,
-          subject: "Are you still there?",
-          message: `Hey ${fullName}, we miss you!`,
-        });
+    for (let month = 1; month <= MAX_MONTHLY_CHECKS; month++) {
+      const inactive = await context.run(`check-activity-${month}`, () =>
+        isInactive(email),
+      );
+      await context.run(`nudge-${month}`, async () => {
+        const mail = inactive ? inactiveEmail(fullName) : activeEmail(fullName);
+        await sendEmail({ to: email, ...mail });
       });
-    } else if (state === "active") {
-      await context.run("send-email-active", async () => {
-        await sendEmail({
-          email,
-          subject: "Welcome back!",
-          message: `Welcome back ${fullName}!`,
-        });
-      });
+      await context.sleep(`wait-month-${month}`, DAY_SECONDS * 30);
     }
+  },
+);
 
-    await context.sleep("wait-for-1-month", 60 * 60 * 24 * 30);
+/**
+ * Upstash only verifies the QStash signature when the signing keys are set; with
+ * no keys it would accept ANY caller. Refuse to run unverified in production.
+ */
+export async function POST(request: Request) {
+  if (
+    process.env.NODE_ENV === "production" &&
+    !(process.env.QSTASH_CURRENT_SIGNING_KEY && process.env.QSTASH_NEXT_SIGNING_KEY)
+  ) {
+    console.error("[workflow] QSTASH signing keys are not configured; refusing request");
+    return new Response("Service unavailable", { status: 503 });
   }
-});
+  return handler.POST(request);
+}

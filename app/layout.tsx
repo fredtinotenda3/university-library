@@ -4,8 +4,6 @@ import { Toaster } from "@/components/ui/toaster";
 
 import localFont from "next/font/local";
 import { ReactNode } from "react";
-import { SessionProvider } from "next-auth/react";
-import { auth } from "@/auth";
 
 const ibmPlexSans = localFont({
   src: [
@@ -24,27 +22,24 @@ const bebasNeue = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "BookWise",
+  title: { default: "BookWise", template: "%s · BookWise" },
   description:
-    "BookWise is a book borrowing university library management solution.",
+    "Library management for Zimbabwean schools, colleges and universities.",
 };
 
-const RootLayout = async ({ children }: { children: ReactNode }) => {
-  const session = await auth();
-
-  return (
-    <html lang="en">
-      <SessionProvider session={session}>
-        <body
-          className={`${ibmPlexSans.className} ${bebasNeue.variable} antialiased`}
-        >
-          {children}
-
-          <Toaster />
-        </body>
-      </SessionProvider>
-    </html>
-  );
-};
+const RootLayout = ({ children }: { children: ReactNode }) => (
+  <html lang="en">
+    <body className={`${ibmPlexSans.className} ${bebasNeue.variable} antialiased`}>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-dark-100"
+      >
+        Skip to main content
+      </a>
+      {children}
+      <Toaster />
+    </body>
+  </html>
+);
 
 export default RootLayout;

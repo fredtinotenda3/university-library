@@ -1,35 +1,10 @@
+import "server-only";
 import { Client as WorkflowClient } from "@upstash/workflow";
-import { Client as QStashClient, resend } from "@upstash/qstash";
-import config from "@/lib/config";
+import { serverEnv } from "@/platform/config/server-env";
 
-export const workflowClient = new WorkflowClient({
-  baseUrl: config.env.upstash.qstashUrl,
-  token: config.env.upstash.qstashToken,
-});
-
-const qstashClient = new QStashClient({
-  token: config.env.upstash.qstashToken,
-});
-
-export const sendEmail = async ({
-  email,
-  subject,
-  message,
-}: {
-  email: string;
-  subject: string;
-  message: string;
-}) => {
-  await qstashClient.publishJSON({
-    api: {
-      name: "email",
-      provider: resend({ token: config.env.resendToken }),
-    },
-    body: {
-      from: "FT <fredtinotenda3@gmail.com>",
-      to: [email],
-      subject,
-      html: message,
-    },
-  });
-};
+/** Lazily constructed so importing this module never requires secrets at build time. */
+export function getWorkflowClient(): WorkflowClient | null {
+  const { QSTASH_URL, QSTASH_TOKEN } = serverEnv();
+  if (!QSTASH_TOKEN) return null;
+  return new WorkflowClient({ baseUrl: QSTASH_URL, token: QSTASH_TOKEN });
+}

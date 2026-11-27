@@ -1,172 +1,72 @@
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
-import { db } from "@/database/drizzle";
-import { users, borrowRecords } from "@/database/schema";
-import { desc, eq, sql } from "drizzle-orm";
-import { getInitials } from "@/lib/utils";
-import Link from "next/link";
+import type { Metadata } from "next";
+import Header from "@/components/admin/Header";
+import AdminSearch from "@/components/admin/AdminSearch";
+import Pagination from "@/components/Pagination";
+import { RoleSelect } from "@/components/admin/ActionButtons";
+import { Table, Th, Td, EmptyRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { requirePagePermission } from "@/platform/auth/context";
+import { can, MEMBERSHIP_STATUSES } from "@/platform/auth/permissions";
+import { listMembers } from "@/modules/members/service";
+import { inTenant } from "@/modules/library/queries";
+import { one, oneOf, pageParam } from "@/lib/search-params";
+import { formatDate } from "@/platform/time";
 
-export default async function AdminUsersPage() {
-  const session = await auth();
-  
-  if (!session?.user?.id) redirect("/sign-in");
+export const metadata: Metadata = { title: "Members · Admin" };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+const TONE = { APPROVED: "green", PENDING: "amber", REJECTED: "red" } as const;
 
-  // Fetch all users with their borrowed books count directly in the server component
-  const allUsers = await db
-    .select({
-      id: users.id,
-      fullName: users.fullName,
-      email: users.email,
-      universityId: users.universityId,
-      universityCard: users.universityCard,
-      status: users.status,
-      role: users.role,
-      createdAt: users.createdAt,
-      borrowedCount: sql<number>`(
-        SELECT COUNT(*) FROM ${borrowRecords}
-        WHERE ${borrowRecords.userId} = ${users.id}
-        AND ${borrowRecords.status} = 'BORROWED'
-      )`,
-    })
-    .from(users)
-    .orderBy(desc(users.createdAt));
+const Page = async ({ searchParams }: Props) => {
+  const raw = await searchParams;
+  const q = one(raw.q)?.slice(0, 100);
+  const status = oneOf(one(raw.status), [...MEMBERSHIP_STATUSES, "ALL"] as const, "ALL");
+  const ctx = await requirePagePermission("members:review", "/admin");
+  const canManage = can(ctx.role, ctx.status, "members:manage");
+  const result = await inTenant(ctx, (tx) =>
+    listMembers(tx, { q, status: status === "ALL" ? undefined : status, page: pageParam(raw) }),
+  );
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-dark-400">All Users</h1>
-        <p className="text-sm text-slate-500">
-          Monitor all of your users and their activities here
-        </p>
-      </div>
+    <>
+      <Header title="Members" subtitle="Everyone registered at your institution" />
+      <section className="w-full rounded-2xl bg-white p-7">
+        <AdminSearch action="/admin/users" q={q} hidden={{ status: status === "ALL" ? undefined : status }} placeholder="Search by name, email or ID number" />
+        <nav aria-label="Filter by status" className="mt-5 flex flex-wrap gap-2">
+          {(["ALL", ...MEMBERSHIP_STATUSES] as const).map((s) => (
+            <a key={s} href={`/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), ...(s === "ALL" ? {} : { status: s }) })}`}
+              aria-current={status === s ? "page" : undefined}
+              className={`rounded-full px-4 py-1.5 text-sm font-semibold ${status === s ? "bg-primary-admin text-white" : "bg-light-300 text-dark-400 hover:bg-light-400"}`}>
+              {s === "ALL" ? "All" : s.charAt(0) + s.slice(1).toLowerCase()}
+            </a>
+          ))}
+        </nav>
 
-      {/* Users Table */}
-      <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600">
-                  Name
-                </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600">
-                  Date Joined
-                </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600">
-                  Role
-                </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600">
-                  Books Borrowed
-                </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600">
-                  University ID No
-                </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600">
-                  University ID Card
-                </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {allUsers.map((user) => (
-                <tr key={user.id} className="hover:bg-slate-50 transition-colors">
-                  {/* Name with avatar */}
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-                        <span className="text-sm font-semibold">
-                          {getInitials(user.fullName)}
-                        </span>
-                      </div>
-                      <div>
-                        <p className="font-medium text-dark-400">{user.fullName}</p>
-                        <p className="text-sm text-slate-500">{user.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  
-                  {/* Date Joined */}
-                  <td className="px-6 py-4 text-sm text-slate-600">
-                    {user.createdAt 
-                      ? new Date(user.createdAt).toLocaleDateString('en-US', { 
-                          month: 'short', 
-                          day: 'numeric', 
-                          year: 'numeric' 
-                        })
-                      : "N/A"
-                    }
-                  </td>
-                  
-                  {/* Role */}
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                      user.role === "ADMIN"
-                        ? "bg-purple-100 text-purple-700"
-                        : "bg-blue-100 text-blue-700"
-                    }`}>
-                      {user.role === "ADMIN" ? "Admin" : "User"}
-                    </span>
-                  </td>
-                  
-                  {/* Books Borrowed */}
-                  <td className="px-6 py-4">
-                    <span className="text-sm font-semibold text-dark-400">
-                      {user.borrowedCount || 0}
-                    </span>
-                  </td>
-                  
-                  {/* University ID No */}
-                  <td className="px-6 py-4 text-sm text-slate-600">
-                    {user.universityId}
-                  </td>
-                  
-                  {/* University ID Card */}
-                  <td className="px-6 py-4">
-                    <Link
-                      href={user.universityCard}
-                      target="_blank"
-                      className="text-sm font-medium text-primary hover:underline"
-                    >
-                      View ID Card
-                    </Link>
-                  </td>
-                  
-                  {/* Action - Delete button (will add later) */}
-                  <td className="px-6 py-4">
-                    <button 
-                      className="text-red-500 hover:text-red-700 transition-colors"
-                      disabled
-                    >
-                      <svg 
-                        className="w-5 h-5" 
-                        fill="none" 
-                        stroke="currentColor" 
-                        viewBox="0 0 24 24"
-                      >
-                        <path 
-                          strokeLinecap="round" 
-                          strokeLinejoin="round" 
-                          strokeWidth={2} 
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" 
-                        />
-                      </svg>
-                    </button>
-                  </td>
+        <div className="mt-6">
+          <Table caption="Members">
+            <thead><tr><Th>Name</Th><Th>ID number</Th><Th>Status</Th><Th>Role</Th><Th>Joined</Th></tr></thead>
+            <tbody>
+              {result.items.length === 0 && <EmptyRow cols={5} message="No members match." />}
+              {result.items.map((m) => (
+                <tr key={m.membershipId}>
+                  <Td><p className="font-semibold">{m.fullName}</p><p className="text-xs text-light-500">{m.email}</p></Td>
+                  <Td>{m.memberNumber}</Td>
+                  <Td><Badge tone={TONE[m.status]}>{m.status.toLowerCase()}</Badge></Td>
+                  <Td>
+                    {canManage && m.status === "APPROVED" ? (
+                      <RoleSelect membershipId={m.membershipId} role={m.role} name={m.fullName} disabled={m.userId === ctx.userId} />
+                    ) : (
+                      m.role.toLowerCase()
+                    )}
+                  </Td>
+                  <Td>{formatDate(m.createdAt.toISOString().slice(0, 10))}</Td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         </div>
-        
-        {allUsers.length === 0 && (
-          <div className="py-12 text-center">
-            <p className="text-slate-500">No users found</p>
-          </div>
-        )}
-      </div>
-    </div>
+        <Pagination theme="light" basePath="/admin/users" params={{ q, status: status === "ALL" ? undefined : status }} page={result.page} pageCount={result.pageCount} total={result.total} />
+      </section>
+    </>
   );
-}
+};
+export default Page;

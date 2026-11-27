@@ -1,24 +1,53 @@
-import React from "react";
-import { Button } from "@/components/ui/button";
-import { signOut } from "@/auth";
-import BookList from "@/components/BookList";
-import { sampleBooks } from "@/constants";
+import type { Metadata } from "next";
+import { Badge } from "@/components/ui/badge";
+import LoanCard from "@/components/LoanCard";
+import { requireContext } from "@/platform/auth/context";
+import { ROLE_LABEL } from "@/platform/auth/permissions";
+import { listUserLoans } from "@/modules/library/service";
+import { inTenant } from "@/modules/library/queries";
 
-const Page = () => {
+export const metadata: Metadata = { title: "My profile" };
+
+const TONE = { APPROVED: "green", PENDING: "amber", REJECTED: "red" } as const;
+
+const Page = async () => {
+  const ctx = await requireContext();
+  const { active, history } = await inTenant(ctx, (tx) => listUserLoans(tx, ctx.userId, ctx.timezone));
+
   return (
     <>
-      <form
-        action={async () => {
-          "use server";
+      <section aria-labelledby="me" className="rounded-2xl bg-dark-300 p-6">
+        <h1 id="me" className="font-bebas-neue text-4xl text-light-100">{ctx.fullName}</h1>
+        <dl className="mt-4 grid gap-x-10 gap-y-3 text-light-100 sm:grid-cols-2 lg:grid-cols-4">
+          <div><dt className="text-sm text-light-500">Email</dt><dd className="break-all">{ctx.email}</dd></div>
+          <div><dt className="text-sm text-light-500">Institution</dt><dd>{ctx.institutionName}</dd></div>
+          <div><dt className="text-sm text-light-500">ID number</dt><dd>{ctx.memberNumber}</dd></div>
+          <div>
+            <dt className="text-sm text-light-500">Account</dt>
+            <dd className="flex items-center gap-2">
+              {ROLE_LABEL[ctx.role]} <Badge tone={TONE[ctx.status]}>{ctx.status.toLowerCase()}</Badge>
+            </dd>
+          </div>
+        </dl>
+      </section>
 
-          await signOut();
-        }}
-        className="mb-10"
-      >
-        <Button>Logout</Button>
-      </form>
+      <section className="mt-12" aria-labelledby="active">
+        <h2 id="active" className="font-bebas-neue text-4xl text-light-100">
+          Borrowed books <span className="text-light-500">({active.length}/{ctx.maxActiveLoans})</span>
+        </h2>
+        {active.length === 0 ? (
+          <p className="mt-6 text-light-100">You have no books on loan. Visit the library to find one.</p>
+        ) : (
+          <ul className="mt-8 flex flex-wrap gap-6">{active.map((l) => <LoanCard key={l.id} loan={l} />)}</ul>
+        )}
+      </section>
 
-      <BookList title="Borrowed Books" books={sampleBooks} />
+      {history.length > 0 && (
+        <section className="mt-14" aria-labelledby="history">
+          <h2 id="history" className="font-bebas-neue text-4xl text-light-100">Reading history</h2>
+          <ul className="mt-8 flex flex-wrap gap-6">{history.map((l) => <LoanCard key={l.id} loan={l} />)}</ul>
+        </section>
+      )}
     </>
   );
 };

@@ -30,8 +30,13 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files: never commit secrets (the example file is the only exception)
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
 
 # vercel
 .vercel

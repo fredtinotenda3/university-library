@@ -8,13 +8,7 @@ const Page = () => (
   <AuthForm
     type="SIGN_UP"
     schema={signUpSchema}
-    defaultValues={{
-      email: "",
-      password: "",
-      fullName: "",
-      universityId: 0,
-      universityCard: "",
-    }}
+    defaultValues={{ fullName: "", email: "", memberNumber: "", password: "", idDocumentPath: "" }}
     onSubmit={signUp}
   />
 );

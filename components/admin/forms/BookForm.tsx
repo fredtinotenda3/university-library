@@ -19,64 +19,51 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import FileUpload from "@/components/FileUpload";
 import ColorPicker from "@/components/admin/ColorPicker";
-import { createBook, updateBook } from "@/lib/admin/actions/book";
+import { createBookAction, updateBookAction } from "@/modules/library/actions";
 import { toast } from "@/hooks/use-toast";
 
-interface BookFormProps {
-  type?: "create" | "update";
-  id?: string;
-  title?: string;
-  description?: string;
-  author?: string;
-  genre?: string;
-  rating?: number;
-  totalCopies?: number;
-  coverUrl?: string;
-  coverColor?: string;
-  videoUrl?: string;
-  summary?: string;
+interface Props {
+  /** Present when editing an existing book. */
+  book?: Book;
 }
 
-export default function BookForm({ type = "create", ...book }: BookFormProps) {
+const BookForm = ({ book }: Props) => {
   const router = useRouter();
-  const isUpdate = type === "update";
+  const isEdit = Boolean(book);
 
   const form = useForm<z.infer<typeof bookSchema>>({
     resolver: zodResolver(bookSchema),
     defaultValues: {
-      title: book.title || "",
-      description: book.description || "",
-      author: book.author || "",
-      genre: book.genre || "",
-      rating: book.rating || 1,
-      totalCopies: book.totalCopies || 1,
-      coverUrl: book.coverUrl || "",
-      coverColor: book.coverColor || "#1e293b",
-      videoUrl: book.videoUrl || "",
-      summary: book.summary || "",
+      title: book?.title ?? "",
+      description: book?.description ?? "",
+      author: book?.author ?? "",
+      genre: book?.genre ?? "",
+      rating: book?.rating ?? 1,
+      totalCopies: book?.totalCopies ?? 1,
+      coverUrl: book?.coverUrl ?? "",
+      coverColor: book?.coverColor ?? "",
+      videoUrl: book?.videoUrl ?? "",
+      summary: book?.summary ?? "",
     },
   });
+  const submitting = form.formState.isSubmitting;
 
   const onSubmit = async (values: z.infer<typeof bookSchema>) => {
-    let result;
-    
-    if (isUpdate && book.id) {
-      result = await updateBook(book.id, values);
-    } else {
-      result = await createBook(values);
-    }
-    
+    const result = book
+      ? await updateBookAction(book.id, values)
+      : await createBookAction(values);
+
     if (result.success) {
       toast({
-        title: "Success",
-        description: isUpdate ? "Book updated successfully" : "Book created successfully",
+        title: isEdit ? "Book updated" : "Book added",
+        description: `"${values.title}" was saved.`,
       });
-      
-      router.push(`/admin/books/${result.data.id}`);
+      router.push("/admin/books");
+      router.refresh();
     } else {
       toast({
-        title: "Error",
-        description: result.message,
+        title: "Could not save the book",
+        description: result.error,
         variant: "destructive",
       });
     }
@@ -87,82 +74,119 @@ export default function BookForm({ type = "create", ...book }: BookFormProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <FormField
           control={form.control}
-          name="title"
+          name={"title"}
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Book Title</FormLabel>
+            <FormItem className="flex flex-col gap-1">
+              <FormLabel className="text-base font-normal text-dark-500">
+                Book Title
+              </FormLabel>
               <FormControl>
-                <Input placeholder="Book title" {...field} className="book-form_input" />
+                <Input
+                  required
+                  placeholder="Book title"
+                  {...field}
+                  className="book-form_input"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        
         <FormField
           control={form.control}
-          name="author"
+          name={"author"}
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Author</FormLabel>
+            <FormItem className="flex flex-col gap-1">
+              <FormLabel className="text-base font-normal text-dark-500">
+                Author
+              </FormLabel>
               <FormControl>
-                <Input placeholder="Book author" {...field} className="book-form_input" />
+                <Input
+                  required
+                  placeholder="Book author"
+                  {...field}
+                  className="book-form_input"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        
         <FormField
           control={form.control}
-          name="genre"
+          name={"genre"}
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Genre</FormLabel>
+            <FormItem className="flex flex-col gap-1">
+              <FormLabel className="text-base font-normal text-dark-500">
+                Genre
+              </FormLabel>
               <FormControl>
-                <Input placeholder="Book genre" {...field} className="book-form_input" />
+                <Input
+                  required
+                  placeholder="Book genre"
+                  {...field}
+                  className="book-form_input"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <div className="grid grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="rating"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Rating (1-5)</FormLabel>
-                <FormControl>
-                  <Input type="number" min={1} max={5} {...field} className="book-form_input" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="totalCopies"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Total Copies</FormLabel>
-                <FormControl>
-                  <Input type="number" min={1} {...field} className="book-form_input" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+        <FormField
+          control={form.control}
+          name={"rating"}
+          render={({ field }) => (
+            <FormItem className="flex flex-col gap-1">
+              <FormLabel className="text-base font-normal text-dark-500">
+                Rating
+              </FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={1}
+                  max={5}
+                  placeholder="Book rating"
+                  {...field}
+                  className="book-form_input"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
         <FormField
           control={form.control}
-          name="coverUrl"
+          name={"totalCopies"}
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Book Cover Image</FormLabel>
+            <FormItem className="flex flex-col gap-1">
+              <FormLabel className="text-base font-normal text-dark-500">
+                Total Copies
+              </FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={1}
+                  max={10000}
+                  placeholder="Total copies"
+                  {...field}
+                  className="book-form_input"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name={"coverUrl"}
+          render={({ field }) => (
+            <FormItem className="flex flex-col gap-1">
+              <FormLabel className="text-base font-normal text-dark-500">
+                Book Image
+              </FormLabel>
               <FormControl>
                 <FileUpload
                   type="image"
@@ -178,30 +202,41 @@ export default function BookForm({ type = "create", ...book }: BookFormProps) {
             </FormItem>
           )}
         />
-        
         <FormField
           control={form.control}
-          name="coverColor"
+          name={"coverColor"}
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Cover Color</FormLabel>
+            <FormItem className="flex flex-col gap-1">
+              <FormLabel className="text-base font-normal text-dark-500">
+                Primary Color
+              </FormLabel>
               <FormControl>
-                <ColorPicker onPickerChange={field.onChange} value={field.value} />
+                <ColorPicker
+                  onPickerChange={field.onChange}
+                  value={field.value}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        
         <FormField
           control={form.control}
-          name="description"
+          name={"description"}
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Description</FormLabel>
+            <FormItem className="flex flex-col gap-1">
+              <FormLabel className="text-base font-normal text-dark-500">
+                Book Description
+              </FormLabel>
               <FormControl>
-                <Textarea placeholder="Book description" rows={5} {...field} className="book-form_input" />
+                <Textarea
+                  placeholder="Book description"
+                  {...field}
+                  rows={10}
+                  className="book-form_input"
+                />
               </FormControl>
+
               <FormMessage />
             </FormItem>
           )}
@@ -209,10 +244,12 @@ export default function BookForm({ type = "create", ...book }: BookFormProps) {
 
         <FormField
           control={form.control}
-          name="videoUrl"
+          name={"videoUrl"}
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Book Trailer Video</FormLabel>
+            <FormItem className="flex flex-col gap-1">
+              <FormLabel className="text-base font-normal text-dark-500">
+                Book Trailer
+              </FormLabel>
               <FormControl>
                 <FileUpload
                   type="video"
@@ -228,25 +265,33 @@ export default function BookForm({ type = "create", ...book }: BookFormProps) {
             </FormItem>
           )}
         />
-        
         <FormField
           control={form.control}
-          name="summary"
+          name={"summary"}
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Summary</FormLabel>
+            <FormItem className="flex flex-col gap-1">
+              <FormLabel className="text-base font-normal text-dark-500">
+                Book Summary
+              </FormLabel>
               <FormControl>
-                <Textarea placeholder="Book summary" rows={6} {...field} className="book-form_input" />
+                <Textarea
+                  placeholder="Book summary"
+                  {...field}
+                  rows={5}
+                  className="book-form_input"
+                />
               </FormControl>
+
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <Button type="submit" className="book-form_btn text-white">
-          {isUpdate ? "Update Book" : "Create Book"}
+        <Button type="submit" className="book-form_btn text-white" disabled={submitting} aria-busy={submitting}>
+          {submitting ? "Saving…" : isEdit ? "Save changes" : "Add book to library"}
         </Button>
       </form>
     </Form>
   );
-}
+};
+export default BookForm;

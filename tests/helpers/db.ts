@@ -1,0 +1,64 @@
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import fs from "node:fs";
+import path from "node:path";
+import * as schema from "@/database/schema";
+import type { Database } from "@/platform/db/types";
+
+const MIGRATIONS_DIR = path.resolve(__dirname, "../../migrations");
+
+export function migrationFiles(): string[] {
+  const journal = JSON.parse(
+    fs.readFileSync(path.join(MIGRATIONS_DIR, "meta/_journal.json"), "utf8"),
+  ) as { entries: { tag: string }[] };
+  return journal.entries.map((e) => path.join(MIGRATIONS_DIR, `${e.tag}.sql`));
+}
+
+export async function applyMigration(client: PGlite, file: string) {
+  const sqlText = fs.readFileSync(file, "utf8");
+  for (const statement of sqlText.split("--> statement-breakpoint")) {
+    if (statement.trim()) await client.exec(statement);
+  }
+}
+
+/** Restricted role mirroring scripts/sql/create-app-role.sql. */
+export async function createAppRole(client: PGlite) {
+  await client.exec(`
+    CREATE ROLE ems_app NOSUPERUSER NOBYPASSRLS;
+    GRANT USAGE ON SCHEMA public TO ems_app;
+    GRANT SELECT ON institutions TO ems_app;
+    GRANT SELECT, INSERT, UPDATE ON users, memberships, books, borrow_records TO ems_app;
+    GRANT SELECT, INSERT ON audit_logs TO ems_app;
+    GRANT EXECUTE ON FUNCTION app_current_institution(), app_current_user() TO ems_app;
+  `);
+}
+
+export interface TestDb {
+  client: PGlite;
+  /** Runs as the restricted application role: row level security applies. */
+  db: Database;
+  /** Runs `fn` as the table owner (superuser): bypasses RLS, for fixtures. */
+  asOwner<T>(fn: (db: Database) => Promise<T>): Promise<T>;
+}
+
+export async function createTestDb(): Promise<TestDb> {
+  const client = new PGlite();
+  for (const file of migrationFiles()) await applyMigration(client, file);
+  await createAppRole(client);
+
+  const db = drizzle(client, { schema, casing: "snake_case" }) as unknown as Database;
+
+  await client.exec("SET ROLE ems_app");
+  return {
+    client,
+    db,
+    async asOwner(fn) {
+      await client.exec("RESET ROLE");
+      try {
+        return await fn(db);
+      } finally {
+        await client.exec("SET ROLE ems_app");
+      }
+    },
+  };
+}
