@@ -7,6 +7,7 @@ import type { NextAuthConfig } from "next-auth";
 const PUBLIC_PREFIXES = [
   "/sign-in",
   "/sign-up",
+  "/join", // per-institution registration links: /join/<slug>
   "/too-fast",
   "/api/auth", // Auth.js endpoints
   "/api/imagekit", // upload token; needed at registration, throttled per IP in the handler

@@ -22,4 +22,11 @@ describe("permissions", () => {
     expect(can("ADMIN", "APPROVED", "members:manage")).toBe(true);
     expect(can("ADMIN", "APPROVED", "audit:read")).toBe(true);
   });
+  it("keeps institution settings and the activity log administrator-only", () => {
+    expect(can("ADMIN", "APPROVED", "institution:manage")).toBe(true);
+    expect(can("LIBRARIAN", "APPROVED", "institution:manage")).toBe(false);
+    expect(can("LIBRARIAN", "APPROVED", "audit:read")).toBe(false);
+    expect(can("MEMBER", "APPROVED", "institution:manage")).toBe(false);
+    expect(can("ADMIN", "PENDING", "institution:manage")).toBe(false);
+  });
 });

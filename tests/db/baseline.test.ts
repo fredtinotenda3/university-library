@@ -4,7 +4,7 @@ import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, describe, expect, it } from "vitest";
 import { baselineHistory, type Query } from "../../scripts/lib/baseline";
-import { applyMigration, migrationFiles } from "../helpers/db";
+import { applyMigration, splitMigrations } from "../helpers/db";
 
 const clients: PGlite[] = [];
 afterAll(async () => { await Promise.all(clients.map((c) => c.close())); });
@@ -16,8 +16,7 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 async function legacy() {
   const c = new PGlite();
   clients.push(c);
-  const files = migrationFiles();
-  for (const f of files.slice(0, -1)) await applyMigration(c, f);
+  for (const f of splitMigrations().legacy) await applyMigration(c, f);
   const q: Query = async (sql, params) => {
     if (params) return c.query(sql, params as any[]) as any;
     if (/;\s*\S/.test(sql.trim().replace(/;$/, ""))) { await c.exec(sql); return { rows: [] }; }
@@ -54,7 +53,7 @@ describe("baselineHistory", () => {
 
   it("refuses when tenancy tables already exist", async () => {
     const { c, q } = await legacy();
-    await applyMigration(c, migrationFiles().at(-1)!);
+    await applyMigration(c, splitMigrations().tenancy);
     await expect(baselineHistory(q, journal, readSql, quiet)).rejects.toThrow(/tenancy tables already exist/);
   });
 });

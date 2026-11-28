@@ -38,6 +38,21 @@ const TABLES = ["books", "borrow_records", "memberships", "audit_logs"];
     if (n !== 0) problems.push(`Table ${t}: ${n} rows visible without a tenant context.`);
   }
 
+  // institutions: readable by everyone (sign-up looks a slug up), writable only for
+  // the caller's own row. ENABLE without FORCE, so only the enabled flag is checked.
+  const inst = await app.pool.query<{ on: boolean }>(
+    `select relrowsecurity as on from pg_class where oid = 'public.institutions'::regclass`,
+  );
+  if (!inst.rows[0]?.on) problems.push("Table institutions: RLS is not enabled (run npm run db:migrate).");
+  try {
+    const upd = await app.pool.query(`update institutions set name = name`);
+    if ((upd.rowCount ?? 0) !== 0) problems.push(`Table institutions: ${upd.rowCount} rows updatable without a tenant context.`);
+  } catch (e) {
+    problems.push(
+      `The application role cannot update institution settings (${e instanceof Error ? e.message : e}). Re-run scripts/sql/create-app-role.sql.`,
+    );
+  }
+
   await app.pool.end();
   await owner?.pool.end();
 

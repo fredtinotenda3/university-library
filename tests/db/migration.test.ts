@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, describe, expect, it } from "vitest";
-import { applyMigration, migrationFiles } from "../helpers/db";
+import { applyMigration, splitMigrations } from "../helpers/db";
 
 const clients: PGlite[] = [];
 afterAll(async () => {
@@ -10,9 +10,8 @@ afterAll(async () => {
 async function legacyDb() {
   const client = new PGlite();
   clients.push(client);
-  const files = migrationFiles();
-  const m2 = files[files.length - 1]!;
-  for (const f of files.slice(0, -1)) await applyMigration(client, f);
+  const { legacy, tenancy: m2 } = splitMigrations();
+  for (const f of legacy) await applyMigration(client, f);
   return { client, m2 };
 }
 

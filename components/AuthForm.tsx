@@ -17,9 +17,11 @@ interface Props<T extends FieldValues> {
   defaultValues: T;
   onSubmit: (data: T) => Promise<{ success: boolean; error?: string }>;
   type: "SIGN_IN" | "SIGN_UP";
+  /** Shown in the sign-up heading when registering into a specific institution. */
+  institutionName?: string;
 }
 
-const AuthForm = <T extends FieldValues>({ type, schema, defaultValues, onSubmit }: Props<T>) => {
+const AuthForm = <T extends FieldValues>({ type, schema, defaultValues, onSubmit, institutionName }: Props<T>) => {
   const router = useRouter();
   const isSignIn = type === "SIGN_IN";
 
@@ -46,7 +48,7 @@ const AuthForm = <T extends FieldValues>({ type, schema, defaultValues, onSubmit
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold text-white">
-        {isSignIn ? "Welcome back" : "Create your library account"}
+        {isSignIn ? "Welcome back" : institutionName ? `Join ${institutionName}` : "Create your library account"}
       </h1>
       <p className="text-light-100">
         {isSignIn

@@ -3,16 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { adminSideBarLinks } from "@/constants";
 import { cn, getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface Props {
+  links: { img: string; route: string; text: string }[];
   institutionName: string;
   user: { name: string; email: string };
 }
 
-const Sidebar = ({ institutionName, user }: Props) => {
+const Sidebar = ({ links, institutionName, user }: Props) => {
   const pathname = usePathname();
 
   return (
@@ -24,7 +24,7 @@ const Sidebar = ({ institutionName, user }: Props) => {
         </div>
 
         <nav aria-label="Admin sections" className="mt-10 flex flex-col gap-3">
-          {adminSideBarLinks.map((link) => {
+          {links.map((link) => {
             const selected = link.route === "/admin" ? pathname === "/admin" : pathname.startsWith(link.route);
             return (
               <Link

@@ -1,3 +1,4 @@
+import { Receiver } from "@upstash/qstash";
 import { serve } from "@upstash/workflow/nextjs";
 import { eq } from "drizzle-orm";
 import { users } from "@/database/schema";
@@ -65,6 +66,24 @@ export async function POST(request: Request) {
   ) {
     console.error("[workflow] QSTASH signing keys are not configured; refusing request");
     return new Response("Service unavailable", { status: 503 });
+  }
+  // Verify here as well, so a missing or forged signature is a clean 401 (the
+  // library would answer 500 and log an error) and nothing unverified is ever
+  // handed to the workflow engine.
+  const current = process.env.QSTASH_CURRENT_SIGNING_KEY;
+  const next = process.env.QSTASH_NEXT_SIGNING_KEY;
+  if (current && next) {
+    const signature = request.headers.get("upstash-signature");
+    if (!signature) return new Response("Unauthorized", { status: 401 });
+    try {
+      const valid = await new Receiver({ currentSigningKey: current, nextSigningKey: next }).verify({
+        signature,
+        body: await request.clone().text(),
+      });
+      if (!valid) return new Response("Unauthorized", { status: 401 });
+    } catch {
+      return new Response("Unauthorized", { status: 401 });
+    }
   }
   return handler.POST(request);
 }

@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Query } from "../../scripts/lib/baseline";
 import { closeDuplicateLoans, findDuplicateLoans } from "../../scripts/lib/duplicate-loans";
-import { applyMigration, migrationFiles } from "../helpers/db";
+import { applyMigration, splitMigrations } from "../helpers/db";
 
 const clients: PGlite[] = [];
 afterAll(async () => { await Promise.all(clients.map((c) => c.close())); });
@@ -10,10 +10,10 @@ afterAll(async () => { await Promise.all(clients.map((c) => c.close())); });
 async function legacy() {
   const c = new PGlite();
   clients.push(c);
-  const files = migrationFiles();
-  for (const f of files.slice(0, -1)) await applyMigration(c, f);
+  const { legacy, tenancy } = splitMigrations();
+  for (const f of legacy) await applyMigration(c, f);
   const q: Query = async (s, p) => (p ? c.query(s, p as any[]) : c.query(s)) as any;
-  return { c, q, tenancy: files.at(-1)! };
+  return { c, q, tenancy };
 }
 
 const seed = `

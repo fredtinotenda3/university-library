@@ -59,3 +59,43 @@ export const roleSchema = z.object({
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
 export type BookFormValues = z.infer<typeof bookSchema>;
+
+/* ----------------------------- institutions ----------------------------- */
+
+const isTimeZone = (tz: string) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const INSTITUTION_TYPES = ["HIGH_SCHOOL", "COLLEGE", "UNIVERSITY"] as const;
+export const INSTITUTION_TYPE_LABEL: Record<(typeof INSTITUTION_TYPES)[number], string> = {
+  HIGH_SCHOOL: "High school",
+  COLLEGE: "College",
+  UNIVERSITY: "University",
+};
+
+/** Same rule as the database check `institutions_slug_format`. */
+export const institutionSlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(2, "Use at least 2 characters")
+  .max(63, "Use at most 63 characters")
+  .regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/, "Use lowercase letters, numbers and hyphens only");
+
+export const institutionSettingsSchema = z.object({
+  name: z.string().trim().min(2, "Enter the institution name").max(120, "That name is too long"),
+  type: z.enum(INSTITUTION_TYPES),
+  timezone: z.string().trim().min(1).max(64).refine(isTimeZone, "Choose a valid time zone"),
+  loanDays: z.coerce.number().int("Whole days only").min(1, "At least 1 day").max(120, "At most 120 days"),
+  maxActiveLoans: z.coerce.number().int("Whole numbers only").min(1, "At least 1").max(50, "At most 50"),
+});
+
+export const newInstitutionSchema = institutionSettingsSchema.extend({ slug: institutionSlugSchema });
+
+export type InstitutionSettingsInput = z.infer<typeof institutionSettingsSchema>;
+export type NewInstitutionInput = z.infer<typeof newInstitutionSchema>;

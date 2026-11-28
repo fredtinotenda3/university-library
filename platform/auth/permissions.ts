@@ -12,6 +12,7 @@ export type Permission =
   | "members:review"
   | "members:manage"
   | "audit:read"
+  | "institution:manage"
   | "admin:access";
 
 const MEMBER: Permission[] = ["library:read", "library:borrow"];
@@ -22,7 +23,12 @@ const LIBRARIAN: Permission[] = [
   "loans:manage",
   "members:review",
 ];
-const ADMIN: Permission[] = [...LIBRARIAN, "members:manage", "audit:read"];
+const ADMIN: Permission[] = [
+  ...LIBRARIAN,
+  "members:manage",
+  "audit:read",
+  "institution:manage",
+];
 
 const GRANTS: Record<Role, ReadonlySet<Permission>> = {
   MEMBER: new Set(MEMBER),

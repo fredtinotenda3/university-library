@@ -22,3 +22,9 @@ export function daysBetween(from: string, to: string): number {
 export function formatDate(isoDate: string): string {
   return dayjs.utc(isoDate).format("D MMM YYYY");
 }
+
+/** "5 Jan 2026, 14:07" in the institution's timezone. */
+export function formatInZone(date: Date, tz: string): string {
+  return dayjs(date).tz(tz).format("D MMM YYYY, HH:mm");
+}
+

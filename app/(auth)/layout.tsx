@@ -1,12 +1,15 @@
 import { ReactNode } from "react";
 import Image from "next/image";
-import { auth } from "@/auth";
+import { getAuthContext } from "@/platform/auth/context";
 import { redirect } from "next/navigation";
 
 const Layout = async ({ children }: { children: ReactNode }) => {
-  const session = await auth();
+  // Only leave the sign-in pages when the session is VALID against the database
+  // (same check as the member area). A bare cookie is not enough: a stale one,
+  // for example from before tenancy, would otherwise bounce between /sign-in and /.
+  const ctx = await getAuthContext();
 
-  if (session) redirect("/");
+  if (ctx) redirect("/");
 
   return (
     <main className="auth-container">

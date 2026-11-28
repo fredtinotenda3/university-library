@@ -15,7 +15,7 @@ import { registerMember } from "@/modules/members/service";
 import { sendEmail } from "@/platform/notifications/email";
 import { welcomeEmail } from "@/platform/notifications/templates";
 import { getWorkflowClient } from "@/lib/workflow";
-import { signInSchema, signUpSchema } from "@/lib/validations";
+import { institutionSlugSchema, signInSchema, signUpSchema } from "@/lib/validations";
 
 const TOO_FAST = "Too many attempts. Please wait a minute and try again.";
 
@@ -42,10 +42,18 @@ export async function signInWithCredentials(
   }
 }
 
-export async function signUp(values: unknown): Promise<ActionResult> {
+export async function signUp(values: unknown, institutionSlug?: string): Promise<ActionResult> {
   const parsed = signUpSchema.safeParse(values);
   if (!parsed.success) return fail(parsed.error.issues[0].message, "INVALID_INPUT");
   const input = parsed.data;
+
+  // /join/<slug> registers into that institution; /sign-up uses the default one.
+  let slug = serverEnv().DEFAULT_INSTITUTION_SLUG;
+  if (institutionSlug !== undefined) {
+    const s = institutionSlugSchema.safeParse(institutionSlug);
+    if (!s.success) return fail("This registration link is not valid.", "NO_INSTITUTION");
+    slug = s.data;
+  }
 
   if (!(await allow("auth", await clientIp()))) return fail(TOO_FAST, "RATE_LIMITED");
 
@@ -54,7 +62,7 @@ export async function signUp(values: unknown): Promise<ActionResult> {
     const [institution] = await db
       .select({ id: institutions.id, name: institutions.name, isActive: institutions.isActive })
       .from(institutions)
-      .where(eq(institutions.slug, serverEnv().DEFAULT_INSTITUTION_SLUG))
+      .where(eq(institutions.slug, slug))
       .limit(1);
     if (!institution?.isActive) {
       return fail("Registration is currently closed.", "NO_INSTITUTION");

@@ -1,0 +1,95 @@
+import { and, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import { auditLogs, users } from "@/database/schema";
+import type { Tx } from "@/platform/db/types";
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+export interface AuditRow {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: Date;
+  actorName: string | null;
+}
+
+/** Newest first. Tenant scoping comes from row level security, not from this query. */
+export async function listAudit(
+  tx: Tx,
+  opts: { q?: string; page?: number; pageSize?: number },
+) {
+  const pageSize = opts.pageSize ?? 25;
+  const page = Math.max(opts.page ?? 1, 1);
+
+  const conditions: SQL[] = [];
+  const q = opts.q?.trim();
+  if (q) {
+    const pattern = `%${escapeLike(q)}%`;
+    conditions.push(or(ilike(auditLogs.action, pattern), ilike(users.fullName, pattern), ilike(auditLogs.entityType, pattern))!);
+  }
+  const where = conditions.length ? and(...conditions) : undefined;
+
+  const [items, [{ total }]] = await Promise.all([
+    tx
+      .select({
+        id: auditLogs.id,
+        action: auditLogs.action,
+        entityType: auditLogs.entityType,
+        entityId: auditLogs.entityId,
+        metadata: auditLogs.metadata,
+        createdAt: auditLogs.createdAt,
+        actorName: users.fullName,
+      })
+      .from(auditLogs)
+      .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+      .where(where)
+      .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    tx
+      .select({ total: count() })
+      .from(auditLogs)
+      .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+      .where(where),
+  ]);
+
+  return {
+    items: items as AuditRow[],
+    total,
+    page,
+    pageSize,
+    pageCount: Math.max(Math.ceil(total / pageSize), 1),
+  };
+}
+
+const LABELS: Record<string, string> = {
+  "loan.created": "Borrowed a book",
+  "loan.returned": "Returned a book",
+  "book.created": "Added a book",
+  "book.updated": "Edited a book",
+  "member.approved": "Approved a registration",
+  "member.rejected": "Rejected a registration",
+  "member.role_changed": "Changed a member's role",
+  "institution.updated": "Changed institution settings",
+};
+
+export const auditLabel = (action: string) => LABELS[action] ?? action;
+
+/** One short, safe line describing what changed. Never renders raw JSON blobs. */
+export function auditSummary(action: string, metadata: Record<string, unknown> | null): string {
+  if (!metadata) return "";
+  if (action === "institution.updated" && metadata.changes && typeof metadata.changes === "object") {
+    return Object.entries(metadata.changes as Record<string, { from: unknown; to: unknown }>)
+      .map(([k, v]) => `${k}: ${String(v?.from)} → ${String(v?.to)}`)
+      .join(", ")
+      .slice(0, 300);
+  }
+  if (action === "member.role_changed") return `${String(metadata.from)} → ${String(metadata.to)}`;
+  return Object.entries(metadata)
+    .filter(([, v]) => ["string", "number", "boolean"].includes(typeof v))
+    .map(([k, v]) => `${k}: ${String(v)}`)
+    .join(", ")
+    .slice(0, 300);
+}
+

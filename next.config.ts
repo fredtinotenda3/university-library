@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "placehold.co" },
       { protocol: "https", hostname: "m.media-amazon.com" },
       { protocol: "https", hostname: "ik.imagekit.io", port: "" },
+      // Sample covers already stored in existing book rows.
+      { protocol: "https", hostname: "picsum.photos" },
+      { protocol: "https", hostname: "fastly.picsum.photos" },
     ],
   },
   async headers() {

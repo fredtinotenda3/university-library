@@ -15,6 +15,13 @@
       "when": 1795778215217,
       "tag": "0001_tenancy_and_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795864615217,
+      "tag": "0002_institution_settings",
+      "breakpoints": true
     }
   ]
 }

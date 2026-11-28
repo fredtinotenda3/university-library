@@ -14,6 +14,14 @@ export function migrationFiles(): string[] {
   return journal.entries.map((e) => path.join(MIGRATIONS_DIR, `${e.tag}.sql`));
 }
 
+/** Migrations before the tenancy migration (the "legacy" schema), the tenancy migration itself, and anything after it. */
+export function splitMigrations() {
+  const files = migrationFiles();
+  const i = files.findIndex((f) => f.endsWith("0001_tenancy_and_hardening.sql"));
+  if (i < 1) throw new Error("tenancy migration not found in the journal");
+  return { legacy: files.slice(0, i), tenancy: files[i]!, later: files.slice(i + 1) };
+}
+
 export async function applyMigration(client: PGlite, file: string) {
   const sqlText = fs.readFileSync(file, "utf8");
   for (const statement of sqlText.split("--> statement-breakpoint")) {
@@ -27,6 +35,7 @@ export async function createAppRole(client: PGlite) {
     CREATE ROLE ems_app NOSUPERUSER NOBYPASSRLS;
     GRANT USAGE ON SCHEMA public TO ems_app;
     GRANT SELECT ON institutions TO ems_app;
+    GRANT UPDATE (name, type, timezone, loan_days, max_active_loans) ON institutions TO ems_app;
     GRANT SELECT, INSERT, UPDATE ON users, memberships, books, borrow_records TO ems_app;
     GRANT SELECT, INSERT ON audit_logs TO ems_app;
     GRANT EXECUTE ON FUNCTION app_current_institution(), app_current_user() TO ems_app;
@@ -61,4 +70,21 @@ export async function createTestDb(): Promise<TestDb> {
       }
     },
   };
+}
+
+/**
+ * drizzle-orm >= 0.45 wraps driver errors (DrizzleQueryError); the Postgres
+ * message lives on `.cause`. Assert against both so tests do not depend on that.
+ */
+export async function expectDbError(promise: Promise<unknown>, pattern: RegExp) {
+  let caught: unknown;
+  try {
+    await promise;
+  } catch (e) {
+    caught = e;
+  }
+  if (!caught) throw new Error("Expected the query to fail, but it succeeded.");
+  const e = caught as { message?: string; cause?: { message?: string } };
+  const text = `${e.message ?? ""} ${e.cause?.message ?? ""}`;
+  if (!pattern.test(text)) throw new Error(`Database error did not match ${pattern}: ${text}`);
 }

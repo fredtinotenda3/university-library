@@ -1,4 +1,3 @@
-
 -- Run ONCE per database, as the owner / admin role (e.g. neondb_owner), AFTER
 -- running `npm run db:migrate`. Replace the password first (use a generator,
 -- >= 32 random characters) and never commit the real value.
@@ -17,11 +16,10 @@ END $$;
 
 GRANT USAGE ON SCHEMA public TO ems_app;
 GRANT SELECT ON institutions TO ems_app;
+GRANT UPDATE (name, type, timezone, loan_days, max_active_loans) ON institutions TO ems_app;
 GRANT SELECT, INSERT, UPDATE ON users, memberships, books, borrow_records TO ems_app;
 GRANT SELECT, INSERT ON audit_logs TO ems_app;
 GRANT EXECUTE ON FUNCTION app_current_institution(), app_current_user() TO ems_app;
 
 -- Verify (expect: ems_app | f | f)
 SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'ems_app';
-
-ALTER ROLE ems_app PASSWORD '097ade1094eb32357a23eec7be25916913b6423a52f9fe24';

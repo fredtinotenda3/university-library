@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { books, borrowRecords, memberships } from "@/database/schema";
 import { withTenant } from "@/platform/db/tenant";
-import { createTestDb, type TestDb } from "../helpers/db";
+import { createTestDb, expectDbError, type TestDb } from "../helpers/db";
 import { makeBook, makeInstitution, makePerson } from "../helpers/fixtures";
 
 let t: TestDb;
@@ -66,7 +66,7 @@ describe("row level security", () => {
   });
 
   it("composite FK forbids a loan that mixes tenants", async () => {
-    await expect(
+    await expectDbError(
       t.asOwner((db) =>
         db.insert(borrowRecords).values({
           institutionId: A.id,
@@ -75,7 +75,8 @@ describe("row level security", () => {
           dueDate: "2030-01-01",
         }),
       ),
-    ).rejects.toThrow(/borrow_records_book_fk|foreign key/i);
+      /borrow_records_book_fk|foreign key/i,
+    );
   });
 
   it("lets a person read their own memberships without choosing a tenant", async () => {
@@ -109,13 +110,15 @@ describe("row level security", () => {
   });
 
   it("denies deletes and audit updates at the privilege level", async () => {
-    await expect(
+    await expectDbError(
       withTenant(t.db, { institutionId: A.id }, (tx) => tx.delete(books)),
-    ).rejects.toThrow(/permission denied/i);
-    await expect(
+      /permission denied/i,
+    );
+    await expectDbError(
       withTenant(t.db, { institutionId: A.id }, (tx) =>
         tx.execute(sql`update audit_logs set action = 'x'`),
       ),
-    ).rejects.toThrow(/permission denied/i);
+      /permission denied/i,
+    );
   });
 });
