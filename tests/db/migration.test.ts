@@ -10,9 +10,9 @@ afterAll(async () => {
 async function legacyDb() {
   const client = new PGlite();
   clients.push(client);
-  const [m0, m1, m2] = migrationFiles();
-  await applyMigration(client, m0);
-  await applyMigration(client, m1);
+  const files = migrationFiles();
+  const m2 = files[files.length - 1]!;
+  for (const f of files.slice(0, -1)) await applyMigration(client, f);
   return { client, m2 };
 }
 
@@ -20,7 +20,7 @@ const bookSql = (total: number, available: number) => `
   insert into books(title,author,genre,rating,cover_url,cover_color,description,total_copies,available_copies,video_url,summary)
   values('T','A','G',4,'/c','#000000','d',${total},${available},'/v','s')`;
 
-describe("migration 0002 on existing production-shaped data", () => {
+describe("tenancy migration on existing production-shaped data", () => {
   it("adopts legacy rows into a default institution and keeps roles/status", async () => {
     const { client, m2 } = await legacyDb();
     await client.exec(`

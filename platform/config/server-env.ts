@@ -20,8 +20,12 @@ const schema = z.object({
 
   DEFAULT_INSTITUTION_SLUG: z.string().min(1).default("default"),
 
-  UPSTASH_REDIS_URL: z.string().url(),
-  UPSTASH_REDIS_TOKEN: z.string().min(1),
+  // Names used by the Upstash console / Vercel integration. The shorter names
+  // from earlier versions of this project are still accepted.
+  UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+  UPSTASH_REDIS_URL: z.string().url().optional(),
+  UPSTASH_REDIS_TOKEN: z.string().min(1).optional(),
   QSTASH_URL: z.string().url().optional(),
   QSTASH_TOKEN: z.string().min(1).optional(),
   RESEND_TOKEN: z.string().min(1).optional(),
@@ -34,14 +38,22 @@ const schema = z.object({
   NEXT_PUBLIC_PROD_API_ENDPOINT: z.string().url().optional(),
 });
 
-export type ServerEnv = z.infer<typeof schema> & { databaseUrlForApp: string };
+export type ServerEnv = z.infer<typeof schema> & {
+  databaseUrlForApp: string;
+  redisUrl: string;
+  redisToken: string;
+};
 
 let cached: ServerEnv | undefined;
 
 export function serverEnv(): ServerEnv {
   if (cached) return cached;
 
-  const parsed = schema.safeParse(process.env);
+  // A line like `RESEND_TOKEN=` in .env yields "", which means "not set".
+  const raw = Object.fromEntries(
+    Object.entries(process.env).filter(([, v]) => v !== undefined && v !== ""),
+  );
+  const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     const problems = parsed.error.issues
       .map((i) => `  - ${i.path.join(".")}: ${i.message}`)
@@ -68,6 +80,12 @@ export function serverEnv(): ServerEnv {
     );
   }
 
-  cached = { ...env, databaseUrlForApp };
+  const redisUrl = env.UPSTASH_REDIS_REST_URL ?? env.UPSTASH_REDIS_URL;
+  const redisToken = env.UPSTASH_REDIS_REST_TOKEN ?? env.UPSTASH_REDIS_TOKEN;
+  if (!redisUrl || !redisToken) {
+    throw new Error("Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.");
+  }
+
+  cached = { ...env, databaseUrlForApp, redisUrl, redisToken };
   return cached;
 }

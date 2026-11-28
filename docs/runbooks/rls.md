@@ -8,7 +8,7 @@
 
 ## Adding a tenant-owned table
 1. Add `institution_id uuid not null references institutions(id)`.
-2. `ENABLE` and `FORCE ROW LEVEL SECURITY`, add the `tenant_isolation` policy (copy from migration 0002).
+2. `ENABLE` and `FORCE ROW LEVEL SECURITY`, add the `tenant_isolation` policy (copy from migration 0001_tenancy_and_hardening).
 3. `GRANT` only the privileges the app needs to `ems_app`.
 4. Add a case to `tests/db/rls.test.ts`.
 

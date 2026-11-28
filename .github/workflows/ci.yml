@@ -28,8 +28,8 @@ jobs:
         env:
           AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only
           DATABASE_URL: postgres://ci:ci@localhost/ci
-          UPSTASH_REDIS_URL: https://ci.upstash.io
-          UPSTASH_REDIS_TOKEN: ci
+          UPSTASH_REDIS_REST_URL: https://ci.upstash.io
+          UPSTASH_REDIS_REST_TOKEN: ci
           IMAGEKIT_PRIVATE_KEY: ci
           NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY: ci
           NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT: https://ik.imagekit.io/ci

@@ -5,22 +5,15 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1736335902990,
-      "tag": "0000_jittery_microchip",
+      "when": 1737274020358,
+      "tag": "0000_acoustic_iron_monger",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1736343290422,
-      "tag": "0001_tough_lilandra",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
       "when": 1795778215217,
-      "tag": "0002_tenancy_and_hardening",
+      "tag": "0001_tenancy_and_hardening",
       "breakpoints": true
     }
   ]

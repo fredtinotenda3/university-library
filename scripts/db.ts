@@ -5,7 +5,9 @@ import ws from "ws";
 import * as schema from "../database/schema";
 import type { Database } from "../platform/db/types";
 
+// Next.js reads .env and .env.local; scripts must read both too (.env.local wins).
 config({ path: ".env.local" });
+config({ path: ".env" });
 neonConfig.webSocketConstructor = ws;
 
 /** Connects with the given env var. Scripts run outside Next.js, so they read .env.local themselves. */

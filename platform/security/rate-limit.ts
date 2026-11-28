@@ -21,8 +21,8 @@ function limiter(policy: Policy): Ratelimit {
     const env = serverEnv();
     rl = new Ratelimit({
       redis: new Redis({
-        url: env.UPSTASH_REDIS_URL,
-        token: env.UPSTASH_REDIS_TOKEN,
+        url: env.redisUrl,
+        token: env.redisToken,
       }),
       limiter: Ratelimit.slidingWindow(...WINDOWS[policy]),
       prefix: `ems:rl:${policy}`,
