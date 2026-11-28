@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0002  Multi-institution tenancy, data integrity and row level security
+-- 0001  Multi-institution tenancy, data integrity and row level security
 --
 -- Strategy: expand -> backfill -> constrain. Nothing is dropped except columns
 -- constraints that are provably redundant. Legacy user columns (role, status,
@@ -65,7 +65,7 @@ BEGIN
     GROUP BY "user_id", "book_id"
     HAVING count(*) > 1
   ) THEN
-    RAISE EXCEPTION 'Migration 0002 aborted: duplicate active loans exist. Find them with: SELECT user_id, book_id, count(*) FROM borrow_records WHERE status = ''BORROWED'' GROUP BY 1, 2 HAVING count(*) > 1; then return or delete the extra rows and re-run.';
+    RAISE EXCEPTION 'Migration 0001 aborted: duplicate active loans exist. Find them with: SELECT user_id, book_id, count(*) FROM borrow_records WHERE status = ''BORROWED'' GROUP BY 1, 2 HAVING count(*) > 1; then return or delete the extra rows and re-run.';
   END IF;
 END $$;--> statement-breakpoint
 

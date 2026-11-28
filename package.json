@@ -16,7 +16,8 @@
     "db:studio": "drizzle-kit studio",
     "db:verify-rls": "tsx scripts/verify-rls.ts",
     "admin:promote": "tsx scripts/promote-admin.ts",
-    "db:baseline": "tsx scripts/baseline-migrations.ts"
+    "db:baseline": "tsx scripts/baseline-migrations.ts",
+    "db:fix-duplicate-loans": "tsx scripts/fix-duplicate-loans.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
