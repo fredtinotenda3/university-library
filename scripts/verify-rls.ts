@@ -6,7 +6,7 @@
  */
 import { connect } from "./db";
 
-const TABLES = ["books", "borrow_records", "memberships", "audit_logs"];
+const TABLES = ["books", "borrow_records", "memberships", "audit_logs", "academic_years", "subjects", "classes", "enrolments", "attendance_records"];
 
 (async () => {
   const app = connect("APP_DATABASE_URL");

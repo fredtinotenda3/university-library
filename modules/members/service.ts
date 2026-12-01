@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import { memberships, users } from "@/database/schema";
+import { institutions, memberships, users } from "@/database/schema";
 import type { Tx } from "@/platform/db/types";
 import { DomainError } from "@/platform/errors";
 import { isUniqueViolation } from "@/platform/db/tenant";
@@ -198,7 +198,7 @@ export async function registerMember(tx: Tx, p: RegisterParams) {
     if (isUniqueViolation(error, "users_email_unique")) {
       throw new DomainError(
         "EMAIL_TAKEN",
-        "An account with this email already exists. Try signing in instead.",
+        "An account with this email already exists. Sign in, then open your institution's registration link again to join it.",
       );
     }
     if (isUniqueViolation(error, "memberships_institution_number_key")) {
@@ -206,6 +206,107 @@ export async function registerMember(tx: Tx, p: RegisterParams) {
         "NUMBER_TAKEN",
         "That ID number is already registered at this institution.",
       );
+    }
+    throw error;
+  }
+}
+
+export interface MyInstitution {
+  institutionId: string;
+  slug: string;
+  name: string;
+  role: Role;
+  status: MembershipStatus;
+}
+
+/**
+ * Every active institution the person belongs to (and has not been rejected
+ * from). Readable from any tenant context through the `self_read` policy, so one
+ * query serves the switcher no matter which institution the request is in.
+ */
+export async function listMyInstitutions(tx: Tx, userId: string): Promise<MyInstitution[]> {
+  return tx
+    .select({
+      institutionId: institutions.id,
+      slug: institutions.slug,
+      name: institutions.name,
+      role: memberships.role,
+      status: memberships.status,
+    })
+    .from(memberships)
+    .innerJoin(institutions, eq(institutions.id, memberships.institutionId))
+    .where(
+      and(
+        eq(memberships.userId, userId),
+        eq(institutions.isActive, true),
+        sql`${memberships.status} <> 'REJECTED'`,
+      ),
+    )
+    .orderBy(asc(institutions.name));
+}
+
+/** The membership a person may switch into, or NOT_MEMBER. The database decides, never the client. */
+export async function findSwitchTarget(tx: Tx, userId: string, institutionId: string) {
+  const [row] = await tx
+    .select({ institutionId: memberships.institutionId, status: memberships.status, name: institutions.name })
+    .from(memberships)
+    .innerJoin(institutions, eq(institutions.id, memberships.institutionId))
+    .where(
+      and(
+        eq(memberships.userId, userId),
+        eq(memberships.institutionId, institutionId),
+        eq(institutions.isActive, true),
+        sql`${memberships.status} <> 'REJECTED'`,
+      ),
+    )
+    .limit(1);
+  if (!row) throw new DomainError("NOT_MEMBER", "You are not a member of that institution.");
+  return row;
+}
+
+export const MAX_MEMBERSHIPS_PER_PERSON = 10;
+
+/**
+ * An existing person asks to join an institution. Same rule as registration:
+ * the request is PENDING until staff there verify the ID document.
+ */
+export async function requestMembership(
+  tx: Tx,
+  p: { institutionId: string; userId: string; memberNumber: string; idDocumentPath: string },
+) {
+  const [{ n }] = await tx
+    .select({ n: count() })
+    .from(memberships)
+    .where(eq(memberships.userId, p.userId));
+  if (n >= MAX_MEMBERSHIPS_PER_PERSON) {
+    throw new DomainError("TOO_MANY", "You already belong to the maximum number of institutions.");
+  }
+
+  try {
+    const [row] = await tx
+      .insert(memberships)
+      .values({
+        userId: p.userId,
+        institutionId: p.institutionId,
+        memberNumber: p.memberNumber,
+        idDocumentPath: p.idDocumentPath,
+      })
+      .returning({ id: memberships.id });
+
+    await recordAudit(tx, {
+      institutionId: p.institutionId,
+      actorUserId: p.userId,
+      action: "member.requested",
+      entityType: "membership",
+      entityId: row!.id,
+    });
+    return row!;
+  } catch (error) {
+    if (isUniqueViolation(error, "memberships_user_institution_key")) {
+      throw new DomainError("ALREADY_MEMBER", "You already belong to this institution.");
+    }
+    if (isUniqueViolation(error, "memberships_institution_number_key")) {
+      throw new DomainError("NUMBER_TAKEN", "That ID number is already registered at this institution.");
     }
     throw error;
   }

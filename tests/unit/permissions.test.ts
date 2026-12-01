@@ -30,3 +30,34 @@ describe("permissions", () => {
     expect(can("ADMIN", "PENDING", "institution:manage")).toBe(false);
   });
 });
+
+describe("academics permissions", () => {
+  it("lets approved members read academics but only administrators manage it", () => {
+    expect(can("MEMBER", "APPROVED", "academics:read")).toBe(true);
+    expect(can("MEMBER", "APPROVED", "academics:manage")).toBe(false);
+    expect(can("LIBRARIAN", "APPROVED", "academics:manage")).toBe(false);
+    expect(can("ADMIN", "APPROVED", "academics:manage")).toBe(true);
+  });
+  it("gives pending and rejected people no academic access", () => {
+    expect(can("MEMBER", "PENDING", "academics:read")).toBe(false);
+    expect(can("ADMIN", "PENDING", "academics:manage")).toBe(false);
+    expect(can("ADMIN", "REJECTED", "academics:read")).toBe(false);
+  });
+});
+
+describe("teacher role", () => {
+  it("lets teachers teach and record attendance but not manage academics or the library", () => {
+    expect(can("TEACHER", "APPROVED", "classes:teach")).toBe(true);
+    expect(can("TEACHER", "APPROVED", "attendance:record")).toBe(true);
+    expect(can("TEACHER", "APPROVED", "academics:read")).toBe(true);
+    expect(can("TEACHER", "APPROVED", "academics:manage")).toBe(false);
+    expect(can("TEACHER", "APPROVED", "admin:access")).toBe(false);
+    expect(can("TEACHER", "APPROVED", "books:manage")).toBe(false);
+  });
+  it("gives members and librarians no teaching rights, and pending teachers none either", () => {
+    expect(can("MEMBER", "APPROVED", "attendance:record")).toBe(false);
+    expect(can("LIBRARIAN", "APPROVED", "classes:teach")).toBe(false);
+    expect(can("TEACHER", "PENDING", "attendance:record")).toBe(false);
+    expect(can("ADMIN", "APPROVED", "attendance:record")).toBe(true);
+  });
+});

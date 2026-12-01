@@ -1,5 +1,6 @@
 import "server-only";
 import { ZodError } from "zod";
+import { auth } from "@/auth";
 import {
   AuthorizationError,
   assertPermission,
@@ -32,6 +33,33 @@ export async function runAction<T>(
       return fail(error.issues[0]?.message ?? "Invalid input.", "INVALID_INPUT");
     }
     console.error(`[action:${permission}]`, error);
+    return fail("Something went wrong. Please try again.", "INTERNAL");
+  }
+}
+
+/**
+ * For actions that are about the PERSON rather than one institution: switching
+ * institution, asking to join another. The caller needs a valid sign-in but no
+ * permission in any particular institution (they may not belong to the target yet).
+ */
+export async function runUserAction<T>(
+  name: string,
+  fn: (user: { userId: string }) => Promise<T>,
+): Promise<ActionResult<T>> {
+  try {
+    const userId = (await auth())?.user?.id;
+    if (!userId) return fail("Please sign in.", "UNAUTHENTICATED");
+    if (!(await allow("mutation", userId))) {
+      return fail("You are doing that too quickly. Please wait a moment.", "RATE_LIMITED");
+    }
+    return ok(await fn({ userId }));
+  } catch (error) {
+    if (error instanceof AuthorizationError) return fail(error.message, error.code);
+    if (error instanceof DomainError) return fail(error.message, error.code);
+    if (error instanceof ZodError) {
+      return fail(error.issues[0]?.message ?? "Invalid input.", "INVALID_INPUT");
+    }
+    console.error(`[action:${name}]`, error);
     return fail("Something went wrong. Please try again.", "INTERNAL");
   }
 }

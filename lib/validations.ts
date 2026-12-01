@@ -18,6 +18,16 @@ export const signUpSchema = z.object({
     .max(72, "Use at most 72 characters"),
 });
 
+/** A signed-in person asking to join another institution. */
+export const requestMembershipSchema = z.object({
+  institutionSlug: z.string().trim().toLowerCase().min(2).max(63).regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/),
+  memberNumber,
+  idDocumentPath: z.string().trim().min(1, "Upload your ID card").max(500),
+});
+export type RequestMembershipInput = z.infer<typeof requestMembershipSchema>;
+
+export const switchInstitutionSchema = z.object({ institutionId: z.string().uuid("Choose an institution") });
+
 export const signInSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email").max(254),
   password: z.string().min(1, "Enter your password").max(72),
@@ -53,7 +63,7 @@ export const reviewSchema = z.object({
 });
 export const roleSchema = z.object({
   membershipId: uuidSchema,
-  role: z.enum(["MEMBER", "LIBRARIAN", "ADMIN"]),
+  role: z.enum(["MEMBER", "TEACHER", "LIBRARIAN", "ADMIN"]),
 });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
@@ -99,3 +109,76 @@ export const newInstitutionSchema = institutionSettingsSchema.extend({ slug: ins
 
 export type InstitutionSettingsInput = z.infer<typeof institutionSettingsSchema>;
 export type NewInstitutionInput = z.infer<typeof newInstitutionSchema>;
+
+/* ----------------------------- Academics ----------------------------------- */
+
+/** HTML forms send "" for an empty field; treat that as "not provided". */
+const blankToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use the date format YYYY-MM-DD")
+  .refine((s) => {
+    const d = new Date(`${s}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+  }, "That date does not exist");
+
+export const academicYearSchema = z
+  .object({
+    name: z.string().trim().min(2, "Enter a name, for example 2026").max(100),
+    startDate: isoDate,
+    endDate: isoDate,
+    isCurrent: z.preprocess((v) => v === true || v === "true" || v === "on", z.boolean()),
+  })
+  .refine((v) => v.endDate > v.startDate, { path: ["endDate"], message: "The end date must be after the start date" });
+
+export const subjectSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .min(2, "Enter a short code, for example MATH101")
+    .max(32)
+    .regex(/^[A-Z0-9][A-Z0-9._-]*$/, "Use letters, numbers, dot, dash or underscore"),
+  name: z.string().trim().min(2, "Enter the subject name").max(255),
+});
+
+const optionalUuid = z.preprocess(blankToUndefined, z.string().uuid("Invalid selection").optional());
+
+export const classSchema = z.object({
+  name: z.string().trim().min(2, "Enter a class name, for example Form 1A").max(255),
+  academicYearId: z.string().uuid("Choose an academic year"),
+  subjectId: optionalUuid,
+  teacherMembershipId: optionalUuid,
+  capacity: z.preprocess(
+    blankToUndefined,
+    z.coerce.number().int("Whole number").min(1, "At least 1").max(2000, "At most 2000").optional(),
+  ),
+});
+export type ClassInput = z.output<typeof classSchema>;
+
+export const classUpdateSchema = classSchema.pick({ teacherMembershipId: true, capacity: true }).extend({
+  classId: z.string().uuid(),
+});
+
+export const enrolSchema = z.object({ classId: z.string().uuid(), membershipId: z.string().uuid("Choose a person") });
+export const idSchema = z.object({ id: z.string().uuid() });
+
+export const ATTENDANCE_STATUSES = ["PRESENT", "ABSENT", "LATE", "EXCUSED"] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+
+export const attendanceSchema = z.object({
+  classId: z.string().uuid(),
+  date: isoDate,
+  entries: z
+    .array(
+      z.object({
+        membershipId: z.string().uuid(),
+        status: z.enum(ATTENDANCE_STATUSES),
+        note: z.preprocess(blankToUndefined, z.string().trim().max(255, "Notes are limited to 255 characters").optional()),
+      }),
+    )
+    .min(1, "There is nobody to mark")
+    .max(500, "Too many people in one save"),
+});
+export type AttendanceInput = z.output<typeof attendanceSchema>;

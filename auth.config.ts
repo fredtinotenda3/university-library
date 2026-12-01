@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
+import { institutionFromSessionUpdate } from "@/platform/auth/session-update";
 
 /**
  * Edge-safe half of the Auth.js configuration. It is imported by middleware,
@@ -31,10 +32,15 @@ export default {
       // the sole line of defence (see CVE-2025-29927).
       return !!auth?.user;
     },
-    jwt({ token, user }) {
+    jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.institutionId = user.institutionId;
+      }
+      // Institution switcher. The id is a hint only; see session-update.ts.
+      if (trigger === "update") {
+        const next = institutionFromSessionUpdate(session);
+        if (next) token.institutionId = next;
       }
       return token;
     },

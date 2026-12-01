@@ -1,16 +1,11 @@
-"use client";
+import type { Metadata } from "next";
+import SignUpForm from "@/components/auth/SignUpForm";
+import { redirectIfSignedIn } from "@/platform/auth/guest";
 
-import AuthForm from "@/components/AuthForm";
-import { signUpSchema } from "@/lib/validations";
-import { signUp } from "@/lib/actions/auth";
+export const metadata: Metadata = { title: "Create account" };
 
-const Page = () => (
-  <AuthForm
-    type="SIGN_UP"
-    schema={signUpSchema}
-    defaultValues={{ fullName: "", email: "", memberNumber: "", password: "", idDocumentPath: "" }}
-    onSubmit={signUp}
-  />
-);
-
+const Page = async () => {
+  await redirectIfSignedIn("/");
+  return <SignUpForm />;
+};
 export default Page;

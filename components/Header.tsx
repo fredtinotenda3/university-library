@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { signOut } from "@/auth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import InstitutionSwitcher from "@/components/InstitutionSwitcher";
 import NavLinks from "@/components/NavLinks";
 import { navigationLinks } from "@/constants";
 import { getInitials } from "@/lib/utils";
@@ -10,9 +11,11 @@ import type { AuthContext } from "@/platform/auth/context";
 
 const Header = ({ ctx }: { ctx: AuthContext }) => {
   const isStaff = can(ctx.role, ctx.status, "admin:access");
-  const links = isStaff
-    ? [...navigationLinks, { href: "/admin", label: "Admin" }]
-    : navigationLinks;
+  const links = [
+    ...navigationLinks,
+    ...(can(ctx.role, ctx.status, "classes:teach") ? [{ href: "/teach", label: "Teaching" }] : []),
+    ...(isStaff ? [{ href: "/admin", label: "Admin" }] : []),
+  ];
 
   return (
     <header className="my-6 flex flex-wrap items-center justify-between gap-4 xs:my-10">
@@ -25,7 +28,8 @@ const Header = ({ ctx }: { ctx: AuthContext }) => {
         <NavLinks links={links} />
       </nav>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <InstitutionSwitcher ctx={ctx} />
         <Link href="/my-profile" aria-label="My profile" className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
           <Avatar>
             <AvatarFallback className="bg-amber-100">{getInitials(ctx.fullName)}</AvatarFallback>

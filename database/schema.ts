@@ -34,11 +34,24 @@ export const MEMBERSHIP_ROLE_ENUM = pgEnum("membership_role", [
   "MEMBER",
   "LIBRARIAN",
   "ADMIN",
+  "TEACHER",
+]);
+
+export const ATTENDANCE_STATUS_ENUM = pgEnum("attendance_status", [
+  "PRESENT",
+  "ABSENT",
+  "LATE",
+  "EXCUSED",
 ]);
 
 export const BORROW_STATUS_ENUM = pgEnum("borrow_status", [
   "BORROWED",
   "RETURNED",
+]);
+
+export const ENROLMENT_STATUS_ENUM = pgEnum("enrolment_status", [
+  "ACTIVE",
+  "WITHDRAWN",
 ]);
 
 export const INSTITUTION_TYPE_ENUM = pgEnum("institution_type", [
@@ -135,6 +148,8 @@ export const memberships = pgTable(
   },
   (t) => [
     unique("memberships_user_institution_key").on(t.userId, t.institutionId),
+    // Target of composite foreign keys from the academic tables.
+    unique("memberships_institution_id_key").on(t.institutionId, t.id),
     unique("memberships_institution_number_key").on(
       t.institutionId,
       t.memberNumber,
@@ -222,6 +237,175 @@ export const borrowRecords = pgTable(
   ],
 );
 
+/* -------------------------------------------------------------------------- */
+/* Academics (tenant-scoped, protected by row level security)                 */
+/* -------------------------------------------------------------------------- */
+
+/** A school year / academic year. At most one per institution is "current". */
+export const academicYears = pgTable(
+  "academic_years",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    name: varchar("name", { length: 100 }).notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    isCurrent: boolean("is_current").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("academic_years_institution_id_key").on(t.institutionId, t.id),
+    unique("academic_years_institution_name_key").on(t.institutionId, t.name),
+    uniqueIndex("academic_years_one_current_idx")
+      .on(t.institutionId)
+      .where(sql`${t.isCurrent}`),
+    check("academic_years_dates_ordered", sql`${t.endDate} > ${t.startDate}`),
+  ],
+);
+
+/** A subject or course (e.g. MATH101). Reused by classes across years. */
+export const subjects = pgTable(
+  "subjects",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    code: varchar("code", { length: 32 }).notNull(),
+    name: varchar("name", { length: 255 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("subjects_institution_id_key").on(t.institutionId, t.id),
+    unique("subjects_institution_code_key").on(t.institutionId, t.code),
+  ],
+);
+
+/**
+ * A teaching group in one academic year: a form class ("Form 1A"), a course
+ * section ("MATH101 - Group B") or a cohort. Subject and teacher are optional.
+ * Composite foreign keys keep every reference inside the same institution.
+ */
+export const classes = pgTable(
+  "classes",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    academicYearId: uuid("academic_year_id").notNull(),
+    subjectId: uuid("subject_id"),
+    teacherMembershipId: uuid("teacher_membership_id"),
+    name: varchar("name", { length: 255 }).notNull(),
+    capacity: integer("capacity"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("classes_institution_id_key").on(t.institutionId, t.id),
+    unique("classes_year_name_key").on(t.institutionId, t.academicYearId, t.name),
+    foreignKey({
+      name: "classes_year_fk",
+      columns: [t.institutionId, t.academicYearId],
+      foreignColumns: [academicYears.institutionId, academicYears.id],
+    }),
+    foreignKey({
+      name: "classes_subject_fk",
+      columns: [t.institutionId, t.subjectId],
+      foreignColumns: [subjects.institutionId, subjects.id],
+    }),
+    foreignKey({
+      name: "classes_teacher_fk",
+      columns: [t.institutionId, t.teacherMembershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    check("classes_capacity_range", sql`${t.capacity} IS NULL OR ${t.capacity} BETWEEN 1 AND 2000`),
+    index("classes_year_idx").on(t.institutionId, t.academicYearId),
+    index("classes_teacher_idx").on(t.institutionId, t.teacherMembershipId),
+  ],
+);
+
+/** A person's place in a class. Withdrawing keeps the row (history); re-enrolling reactivates it. */
+export const enrolments = pgTable(
+  "enrolments",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    classId: uuid("class_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    status: ENROLMENT_STATUS_ENUM("status").notNull().default("ACTIVE"),
+    enrolledAt: timestamp("enrolled_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("enrolments_class_member_key").on(t.classId, t.membershipId),
+    foreignKey({
+      name: "enrolments_class_fk",
+      columns: [t.institutionId, t.classId],
+      foreignColumns: [classes.institutionId, classes.id],
+    }),
+    foreignKey({
+      name: "enrolments_membership_fk",
+      columns: [t.institutionId, t.membershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    check(
+      "enrolments_withdrawn_consistent",
+      sql`(${t.status} = 'WITHDRAWN') = (${t.withdrawnAt} IS NOT NULL)`,
+    ),
+    index("enrolments_member_idx").on(t.institutionId, t.membershipId, t.status),
+    index("enrolments_class_idx").on(t.institutionId, t.classId, t.status),
+  ],
+);
+
+/** One person's attendance in one class on one calendar day (the institution's local date). */
+export const attendanceRecords = pgTable(
+  "attendance_records",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    classId: uuid("class_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    date: date("date").notNull(),
+    status: ATTENDANCE_STATUS_ENUM("status").notNull(),
+    note: varchar("note", { length: 255 }),
+    recordedBy: uuid("recorded_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    recordedAt: timestamp("recorded_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("attendance_class_member_date_key").on(t.classId, t.membershipId, t.date),
+    foreignKey({
+      name: "attendance_class_fk",
+      columns: [t.institutionId, t.classId],
+      foreignColumns: [classes.institutionId, classes.id],
+    }),
+    foreignKey({
+      name: "attendance_membership_fk",
+      columns: [t.institutionId, t.membershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    index("attendance_class_date_idx").on(t.institutionId, t.classId, t.date),
+    index("attendance_member_idx").on(t.institutionId, t.membershipId, t.date),
+  ],
+);
+
 /** Append-only record of privileged actions. */
 export const auditLogs = pgTable(
   "audit_logs",
@@ -253,3 +437,8 @@ export type Institution = typeof institutions.$inferSelect;
 export type Membership = typeof memberships.$inferSelect;
 export type BookRow = typeof books.$inferSelect;
 export type BorrowRecordRow = typeof borrowRecords.$inferSelect;
+export type AcademicYearRow = typeof academicYears.$inferSelect;
+export type SubjectRow = typeof subjects.$inferSelect;
+export type ClassRow = typeof classes.$inferSelect;
+export type EnrolmentRow = typeof enrolments.$inferSelect;
+export type AttendanceRecordRow = typeof attendanceRecords.$inferSelect;

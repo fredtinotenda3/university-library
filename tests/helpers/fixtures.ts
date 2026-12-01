@@ -19,7 +19,7 @@ export async function makePerson(
   institutionId: string,
   opts: {
     name?: string;
-    role?: "MEMBER" | "LIBRARIAN" | "ADMIN";
+    role?: "MEMBER" | "TEACHER" | "LIBRARIAN" | "ADMIN";
     status?: "PENDING" | "APPROVED" | "REJECTED";
     number?: string;
   } = {},

@@ -7,12 +7,14 @@ import { cn, getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface Props {
+  /** Server-rendered institution switcher (renders nothing for single-institution people). */
+  switcher?: React.ReactNode;
   links: { img: string; route: string; text: string }[];
   institutionName: string;
   user: { name: string; email: string };
 }
 
-const Sidebar = ({ links, institutionName, user }: Props) => {
+const Sidebar = ({ switcher, links, institutionName, user }: Props) => {
   const pathname = usePathname();
 
   return (
@@ -22,6 +24,8 @@ const Sidebar = ({ links, institutionName, user }: Props) => {
           <Image src="/icons/admin/logo.svg" alt="" height={37} width={37} />
           <h1 className="line-clamp-2 text-lg">{institutionName}</h1>
         </div>
+
+        {switcher && <div className="mt-6 max-md:hidden">{switcher}</div>}
 
         <nav aria-label="Admin sections" className="mt-10 flex flex-col gap-3">
           {links.map((link) => {

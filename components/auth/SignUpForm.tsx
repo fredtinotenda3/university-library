@@ -4,7 +4,16 @@ import AuthForm from "@/components/AuthForm";
 import { signUpSchema } from "@/lib/validations";
 import { signUp } from "@/lib/actions/auth";
 
-export default function JoinForm({ slug, institutionName }: { slug: string; institutionName: string }) {
+/** Registers into the institution named by `slug`, or the default one when omitted. */
+export default function SignUpForm({
+  slug,
+  institutionName,
+  signInHref,
+}: {
+  slug?: string;
+  institutionName?: string;
+  signInHref?: string;
+}) {
   return (
     <AuthForm
       type="SIGN_UP"
@@ -12,6 +21,7 @@ export default function JoinForm({ slug, institutionName }: { slug: string; inst
       schema={signUpSchema}
       defaultValues={{ fullName: "", email: "", memberNumber: "", password: "", idDocumentPath: "" }}
       onSubmit={(values) => signUp(values, slug)}
+      signInHref={signInHref}
     />
   );
 }

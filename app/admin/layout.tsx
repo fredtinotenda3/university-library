@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import "@/styles/admin.css";
 import Sidebar from "@/components/admin/Sidebar";
+import InstitutionSwitcher from "@/components/InstitutionSwitcher";
 import { requirePagePermission } from "@/platform/auth/context";
 import { can } from "@/platform/auth/permissions";
 import { adminSideBarLinks } from "@/constants";
@@ -16,7 +17,7 @@ const Layout = async ({ children }: { children: ReactNode }) => {
 
   return (
     <main className="flex min-h-screen w-full flex-row">
-      <Sidebar links={links} institutionName={ctx.institutionName} user={{ name: ctx.fullName, email: ctx.email }} />
+      <Sidebar switcher={<InstitutionSwitcher ctx={ctx} tone="light" />} links={links} institutionName={ctx.institutionName} user={{ name: ctx.fullName, email: ctx.email }} />
       <div id="main-content" tabIndex={-1} className="admin-container outline-none">{children}</div>
     </main>
   );

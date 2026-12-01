@@ -23,7 +23,7 @@ const credentialsSchema = z.object({
 const DUMMY_HASH =
   "$2a$12$gl6AgKdGpL72M5lDA8uXzeb2MsE.9xUDuU8czUHXCWiR57fuCST92";
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
+export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   ...authConfig,
   providers: [
     Credentials({

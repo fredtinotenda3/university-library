@@ -72,6 +72,15 @@ const LABELS: Record<string, string> = {
   "member.rejected": "Rejected a registration",
   "member.role_changed": "Changed a member's role",
   "institution.updated": "Changed institution settings",
+  "member.requested": "Asked to join the institution",
+  "academic_year.created": "Added an academic year",
+  "academic_year.current_set": "Changed the current academic year",
+  "subject.created": "Added a subject",
+  "class.created": "Created a class",
+  "class.updated": "Updated a class",
+  "enrolment.created": "Enrolled someone in a class",
+  "enrolment.withdrawn": "Withdrew someone from a class",
+  "attendance.recorded": "Recorded attendance",
 };
 
 export const auditLabel = (action: string) => LABELS[action] ?? action;

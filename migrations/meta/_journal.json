@@ -22,6 +22,20 @@
       "when": 1795864615217,
       "tag": "0002_institution_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795951015217,
+      "tag": "0003_academic_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796037415217,
+      "tag": "0004_attendance_and_teacher_role",
+      "breakpoints": true
     }
   ]
 }

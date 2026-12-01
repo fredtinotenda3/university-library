@@ -1,4 +1,4 @@
-export const ROLES = ["MEMBER", "LIBRARIAN", "ADMIN"] as const;
+export const ROLES = ["MEMBER", "TEACHER", "LIBRARIAN", "ADMIN"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const MEMBERSHIP_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
@@ -13,9 +13,14 @@ export type Permission =
   | "members:manage"
   | "audit:read"
   | "institution:manage"
+  | "academics:read"
+  | "academics:manage"
+  | "classes:teach"
+  | "attendance:record"
   | "admin:access";
 
-const MEMBER: Permission[] = ["library:read", "library:borrow"];
+const MEMBER: Permission[] = ["library:read", "library:borrow", "academics:read"];
+const TEACHER: Permission[] = [...MEMBER, "classes:teach", "attendance:record"];
 const LIBRARIAN: Permission[] = [
   ...MEMBER,
   "admin:access",
@@ -25,13 +30,17 @@ const LIBRARIAN: Permission[] = [
 ];
 const ADMIN: Permission[] = [
   ...LIBRARIAN,
+  "classes:teach",
+  "attendance:record",
   "members:manage",
   "audit:read",
   "institution:manage",
+  "academics:manage",
 ];
 
 const GRANTS: Record<Role, ReadonlySet<Permission>> = {
   MEMBER: new Set(MEMBER),
+  TEACHER: new Set(TEACHER),
   LIBRARIAN: new Set(LIBRARIAN),
   ADMIN: new Set(ADMIN),
 };
@@ -51,6 +60,7 @@ export function can(
 
 export const ROLE_LABEL: Record<Role, string> = {
   MEMBER: "Member",
+  TEACHER: "Teacher",
   LIBRARIAN: "Librarian",
   ADMIN: "Administrator",
 };

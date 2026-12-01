@@ -19,9 +19,13 @@ interface Props<T extends FieldValues> {
   type: "SIGN_IN" | "SIGN_UP";
   /** Shown in the sign-up heading when registering into a specific institution. */
   institutionName?: string;
+  /** Where to go after success (a validated same-site path). */
+  redirectTo?: string;
+  signInHref?: string;
+  signUpHref?: string;
 }
 
-const AuthForm = <T extends FieldValues>({ type, schema, defaultValues, onSubmit, institutionName }: Props<T>) => {
+const AuthForm = <T extends FieldValues>({ type, schema, defaultValues, onSubmit, institutionName, redirectTo, signInHref, signUpHref }: Props<T>) => {
   const router = useRouter();
   const isSignIn = type === "SIGN_IN";
 
@@ -34,7 +38,7 @@ const AuthForm = <T extends FieldValues>({ type, schema, defaultValues, onSubmit
   const handleSubmit: SubmitHandler<T> = async (data) => {
     const result = await onSubmit(data);
     if (result.success) {
-      router.push("/");
+      router.push(redirectTo ?? "/");
       router.refresh();
     } else {
       toast({
@@ -105,7 +109,7 @@ const AuthForm = <T extends FieldValues>({ type, schema, defaultValues, onSubmit
 
       <p className="text-center text-base font-medium">
         {isSignIn ? "New here? " : "Already registered? "}
-        <Link href={isSignIn ? "/sign-up" : "/sign-in"} className="font-bold text-primary">
+        <Link href={isSignIn ? (signUpHref ?? "/sign-up") : (signInHref ?? "/sign-in")} className="font-bold text-primary">
           {isSignIn ? "Create an account" : "Sign in"}
         </Link>
       </p>
