@@ -71,3 +71,14 @@ describe("grades permission", () => {
     expect(can("TEACHER", "PENDING", "grades:record")).toBe(false);
   });
 });
+
+describe("fees permission", () => {
+  it("is held by administrators only, and only once approved", () => {
+    expect(can("ADMIN", "APPROVED", "fees:manage")).toBe(true);
+    expect(can("LIBRARIAN", "APPROVED", "fees:manage")).toBe(false);
+    expect(can("TEACHER", "APPROVED", "fees:manage")).toBe(false);
+    expect(can("MEMBER", "APPROVED", "fees:manage")).toBe(false);
+    expect(can("ADMIN", "PENDING", "fees:manage")).toBe(false);
+    expect(can("ADMIN", "REJECTED", "fees:manage")).toBe(false);
+  });
+});

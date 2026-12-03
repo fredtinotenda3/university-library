@@ -4,6 +4,7 @@ export const navigationLinks = [
   { href: "/my-classes", label: "My Classes" },
   { href: "/timetable", label: "Timetable" },
   { href: "/my-grades", label: "My Grades" },
+  { href: "/my-fees", label: "My Fees" },
   { href: "/my-profile", label: "My Profile" },
 ] as const;
 
@@ -15,9 +16,10 @@ export const adminSideBarLinks = [
   { img: "/icons/admin/users.svg", route: "/admin/users", text: "Members" },
   { img: "/icons/admin/users.svg", route: "/admin/academics", text: "Academics", permission: "academics:manage" },
   { img: "/icons/admin/bookmark.svg", route: "/admin/classes", text: "Classes", permission: "academics:manage" },
+  { img: "/icons/admin/bookmark.svg", route: "/admin/fees", text: "Fees", permission: "fees:manage" },
   { img: "/icons/admin/audit.svg", route: "/admin/audit", text: "Activity log", permission: "audit:read" },
   { img: "/icons/admin/settings.svg", route: "/admin/settings", text: "Settings", permission: "institution:manage" },
-] as const satisfies readonly { img: string; route: string; text: string; permission?: "audit:read" | "institution:manage" | "academics:manage" }[];
+] as const satisfies readonly { img: string; route: string; text: string; permission?: "audit:read" | "institution:manage" | "academics:manage" | "fees:manage" }[];
 
 export const FIELD_NAMES = {
   fullName: "Full name",

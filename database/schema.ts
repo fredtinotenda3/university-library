@@ -553,3 +553,88 @@ export type EnrolmentRow = typeof enrolments.$inferSelect;
 export type AttendanceRecordRow = typeof attendanceRecords.$inferSelect;
 export type AssessmentRow = typeof assessments.$inferSelect;
 export type MarkRow = typeof marks.$inferSelect;
+
+/** Currencies an institution may bill in. */
+export const FEE_CURRENCIES = ["USD", "ZWG"] as const;
+export const PAYMENT_METHODS = ["CASH", "ECOCASH", "BANK", "CARD", "OTHER"] as const;
+
+/**
+ * Something a student owes. Amounts are integer minor units (cents). Rows are never edited or
+ * deleted: a mistake is voided (with a reason) and, if needed, re-issued. A trigger enforces this.
+ */
+export const feeCharges = pgTable(
+  "fee_charges",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    membershipId: uuid("membership_id").notNull(),
+    classId: uuid("class_id"),
+    title: varchar("title", { length: 120 }).notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    dueDate: date("due_date"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+    voidedBy: uuid("voided_by").references(() => users.id, { onDelete: "set null" }),
+    voidReason: varchar("void_reason", { length: 255 }),
+  },
+  (t) => [
+    foreignKey({
+      name: "fee_charges_membership_fk",
+      columns: [t.institutionId, t.membershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    foreignKey({
+      name: "fee_charges_class_fk",
+      columns: [t.institutionId, t.classId],
+      foreignColumns: [classes.institutionId, classes.id],
+    }),
+    check("fee_charges_currency", sql`${t.currency} IN ('USD', 'ZWG')`),
+    check("fee_charges_amount_range", sql`${t.amountCents} BETWEEN 1 AND 1000000000`),
+    check("fee_charges_void_pair", sql`(${t.voidedAt} IS NULL) = (${t.voidReason} IS NULL)`),
+    // A class cannot be billed twice for the same item (until the first charge is voided).
+    uniqueIndex("fee_charges_class_item_key")
+      .on(t.institutionId, t.classId, t.membershipId, t.title)
+      .where(sql`${t.classId} IS NOT NULL AND ${t.voidedAt} IS NULL`),
+    index("fee_charges_member_idx").on(t.institutionId, t.membershipId),
+  ],
+);
+
+/** Money received. Receipt numbers run 1, 2, 3 ... per institution. Immutable like charges. */
+export const feePayments = pgTable(
+  "fee_payments",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    membershipId: uuid("membership_id").notNull(),
+    receiptNumber: integer("receipt_number").notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    method: varchar("method", { length: 10 }).notNull(),
+    reference: varchar("reference", { length: 80 }),
+    receivedOn: date("received_on").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+    voidedBy: uuid("voided_by").references(() => users.id, { onDelete: "set null" }),
+    voidReason: varchar("void_reason", { length: 255 }),
+  },
+  (t) => [
+    unique("fee_payments_receipt_key").on(t.institutionId, t.receiptNumber),
+    foreignKey({
+      name: "fee_payments_membership_fk",
+      columns: [t.institutionId, t.membershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    check("fee_payments_currency", sql`${t.currency} IN ('USD', 'ZWG')`),
+    check("fee_payments_method", sql`${t.method} IN ('CASH', 'ECOCASH', 'BANK', 'CARD', 'OTHER')`),
+    check("fee_payments_amount_range", sql`${t.amountCents} BETWEEN 1 AND 1000000000`),
+    check("fee_payments_void_pair", sql`(${t.voidedAt} IS NULL) = (${t.voidReason} IS NULL)`),
+    index("fee_payments_member_idx").on(t.institutionId, t.membershipId),
+  ],
+);

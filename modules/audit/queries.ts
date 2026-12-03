@@ -86,6 +86,11 @@ const LABELS: Record<string, string> = {
   "assessment.unpublished": "Hid results from students",
   "marks.recorded": "Recorded marks",
   "grade_scale.updated": "Changed the grade scale",
+  "fees.class_billed": "Billed a class",
+  "fees.charged": "Charged a fee",
+  "fees.payment_recorded": "Recorded a payment",
+  "fees.charge_voided": "Voided a fee charge",
+  "fees.payment_voided": "Voided a payment",
   "timetable.slot_added": "Added a timetable session",
   "timetable.slot_removed": "Removed a timetable session",
 };

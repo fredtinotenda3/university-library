@@ -78,17 +78,20 @@ export function Field({
   required,
   hint,
   defaultValue,
+  id: idProp,
   children,
 }: {
   label: string;
   name: string;
+  /** Override when the same field name appears more than once on a page. */
+  id?: string;
   type?: string;
   required?: boolean;
   hint?: string;
   defaultValue?: string | number | null;
   children?: React.ReactNode; // when given, rendered instead of an <input> (e.g. <select>)
 }) {
-  const id = `f-${name}`;
+  const id = idProp ?? `f-${name}`;
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-dark-500 group-data-[tone=dark]:text-light-100">

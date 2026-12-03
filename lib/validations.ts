@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseMoney } from "@/lib/money";
 
 const memberNumber = z
   .string()
@@ -247,3 +248,54 @@ export const slotSchema = z
   })
   .refine((v) => v.endTime > v.startTime, { path: ["endTime"], message: "The end time must be after the start time" });
 export type SlotInput = z.output<typeof slotSchema>;
+
+/* ------------------------------- Fees -------------------------------------- */
+
+const currencyEnum = z.enum(["USD", "ZWG"], { message: "Choose a currency" });
+
+/** Amount typed as "12.50"; becomes integer cents. */
+const moneyField = z
+  .string()
+  .transform((s, ctx) => {
+    const cents = parseMoney(s);
+    if (cents === null || cents > 1_000_000_000) {
+      ctx.addIssue({ code: "custom", message: "Enter an amount greater than zero, with at most 2 decimals (for example 150.00)" });
+      return z.NEVER;
+    }
+    return cents;
+  });
+
+const feeTitle = z.string().trim().min(2, "Enter what the fee is for, for example Term 1 tuition").max(120);
+const optionalDate = z.preprocess(blankToUndefined, isoDate.optional());
+
+export const billClassSchema = z.object({
+  classId: z.string().uuid("Choose a class"),
+  title: feeTitle,
+  currency: currencyEnum,
+  amount: moneyField,
+  dueDate: optionalDate,
+});
+
+export const chargeSchema = z.object({
+  membershipId: z.string().uuid("Choose a person"),
+  title: feeTitle,
+  currency: currencyEnum,
+  amount: moneyField,
+  dueDate: optionalDate,
+});
+
+export const PAYMENT_METHOD_LABEL = { CASH: "Cash", ECOCASH: "EcoCash", BANK: "Bank transfer", CARD: "Card", OTHER: "Other" } as const;
+
+export const paymentSchema = z.object({
+  membershipId: z.string().uuid("Choose a person"),
+  currency: currencyEnum,
+  amount: moneyField,
+  method: z.enum(["CASH", "ECOCASH", "BANK", "CARD", "OTHER"], { message: "Choose how it was paid" }),
+  reference: z.preprocess(blankToUndefined, z.string().trim().max(80, "References are limited to 80 characters").optional()),
+  receivedOn: isoDate,
+});
+
+export const voidSchema = z.object({
+  id: z.string().uuid(),
+  reason: z.string().trim().min(3, "Give a short reason (at least 3 characters)").max(255),
+});

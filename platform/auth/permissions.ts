@@ -15,6 +15,7 @@ export type Permission =
   | "institution:manage"
   | "academics:read"
   | "academics:manage"
+  | "fees:manage"
   | "classes:teach"
   | "attendance:record"
   | "grades:record"
@@ -38,6 +39,7 @@ const ADMIN: Permission[] = [
   "audit:read",
   "institution:manage",
   "academics:manage",
+  "fees:manage",
 ];
 
 const GRANTS: Record<Role, ReadonlySet<Permission>> = {

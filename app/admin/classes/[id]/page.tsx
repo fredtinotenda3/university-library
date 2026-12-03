@@ -92,7 +92,7 @@ const Page = async ({ params }: Props) => {
                   <Td className="font-semibold">{r.name}</Td>
                   <Td>{r.memberNumber}</Td>
                   <Td>{formatInZone(r.enrolledAt, ctx.timezone)}</Td>
-                  <Td className="flex flex-wrap items-center gap-2"><Link href={`/admin/reports/${r.membershipId}`} className="text-sm font-semibold text-primary-admin hover:underline" aria-label={`Report card for ${r.name}`}>Report card</Link><ActionButton action={withdrawAction} values={{ id: r.enrolmentId }} label="Withdraw" ariaLabel={`Withdraw ${r.name} from ${cls.name}`} confirm={`Withdraw ${r.name} from this class?`} successMessage="Withdrawn" /></Td>
+                  <Td className="flex flex-wrap items-center gap-2"><Link href={`/admin/reports/${r.membershipId}`} className="text-sm font-semibold text-primary-admin hover:underline" aria-label={`Report card for ${r.name}`}>Report card</Link><Link href={`/admin/fees/${r.membershipId}`} className="text-sm font-semibold text-primary-admin hover:underline" aria-label={`Fees for ${r.name}`}>Fees</Link><ActionButton action={withdrawAction} values={{ id: r.enrolmentId }} label="Withdraw" ariaLabel={`Withdraw ${r.name} from ${cls.name}`} confirm={`Withdraw ${r.name} from this class?`} successMessage="Withdrawn" /></Td>
                 </tr>
               ))}
             </tbody>
