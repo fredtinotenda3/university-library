@@ -41,7 +41,7 @@ const Page = async ({ params, searchParams }: Props) => {
 
   return (
     <>
-      <p className="mb-4"><Link href="/teach" className="text-sm font-semibold text-primary hover:underline">← My classes</Link></p>
+      <p className="mb-4"><Link href="/teach" className="text-sm font-semibold text-primary hover:underline">← My classes</Link> <Link href={`/teach/classes/${id.data}/grades`} className="ml-4 text-sm font-semibold text-primary hover:underline">Grades</Link></p>
       <h1 className="font-bebas-neue text-4xl text-light-100">{sheet.cls.name}</h1>
 
       <form method="get" className="mt-4 flex flex-wrap items-end gap-3">

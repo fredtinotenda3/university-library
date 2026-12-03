@@ -8,13 +8,17 @@ import type { AuthContext } from "@/platform/auth/context";
 import type { Tx } from "@/platform/db/types";
 import {
   academicYearSchema,
+  assessmentSchema,
   attendanceSchema,
+  marksSchema,
+  publishSchema,
   classSchema,
   classUpdateSchema,
   enrolSchema,
   idSchema,
   subjectSchema,
 } from "@/lib/validations";
+import { createAssessment, saveMarks, setPublished } from "@/modules/academics/grades";
 import { saveAttendance } from "@/modules/academics/attendance";
 import { todayIn } from "@/platform/time";
 import {
@@ -105,5 +109,41 @@ export async function saveAttendanceAction(values: unknown) {
     revalidatePath("/teach", "layout");
     revalidatePath("/my-classes");
     return counts;
+  });
+}
+
+const markerOf = (ctx: AuthContext) => ({
+  institutionId: ctx.institutionId,
+  userId: ctx.userId,
+  membershipId: ctx.membershipId,
+  role: ctx.role,
+});
+
+export async function createAssessmentAction(values: unknown) {
+  return runAction("grades:record", async (ctx) => {
+    const input = assessmentSchema.parse(values);
+    const row = await scoped(ctx, (tx) => createAssessment(tx, markerOf(ctx), input));
+    revalidatePath("/teach", "layout");
+    return { id: row.id };
+  });
+}
+
+export async function saveMarksAction(values: unknown) {
+  return runAction("grades:record", async (ctx) => {
+    const input = marksSchema.parse(values);
+    const r = await scoped(ctx, (tx) => saveMarks(tx, markerOf(ctx), input));
+    revalidatePath("/teach", "layout");
+    revalidatePath("/my-grades");
+    return r;
+  });
+}
+
+export async function setPublishedAction(values: unknown) {
+  return runAction("grades:record", async (ctx) => {
+    const input = publishSchema.parse(values);
+    const r = await scoped(ctx, (tx) => setPublished(tx, markerOf(ctx), input.assessmentId, input.published));
+    revalidatePath("/teach", "layout");
+    revalidatePath("/my-grades");
+    return r;
   });
 }

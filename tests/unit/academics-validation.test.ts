@@ -68,3 +68,34 @@ describe("attendanceSchema", () => {
     expect(attendanceSchema.safeParse(v).success).toBe(false);
   });
 });
+
+import { assessmentSchema, marksSchema } from "@/lib/validations";
+
+describe("assessmentSchema", () => {
+  const base = { classId: uuid, title: "Term 1 Test", kind: "TEST", maxScore: "100", weight: "20", heldOn: "" };
+  it("coerces numbers and blanks the optional date", () => {
+    const v = assessmentSchema.parse(base);
+    expect(v.maxScore).toBe(100);
+    expect(v.weight).toBe(20);
+    expect(v.heldOn).toBeUndefined();
+  });
+  it.each([{ maxScore: "0" }, { maxScore: "-5" }, { maxScore: "1001" }, { maxScore: "10.123" }, { maxScore: "" }, { weight: "0" }, { weight: "101" }, { weight: "2.5" }, { kind: "QUIZ" }, { title: "x" }, { heldOn: "2026-13-01" }])(
+    "rejects %j",
+    (patch) => {
+      expect(assessmentSchema.safeParse({ ...base, ...patch }).success).toBe(false);
+    },
+  );
+});
+
+describe("marksSchema", () => {
+  const entry = (score: unknown) => ({ assessmentId: uuid, entries: [{ membershipId: uuid, score }] });
+  it("treats blank as no mark and parses decimals", () => {
+    expect(marksSchema.parse(entry("")).entries[0]!.score).toBeNull();
+    expect(marksSchema.parse(entry(null)).entries[0]!.score).toBeNull();
+    expect(marksSchema.parse(entry("17.5")).entries[0]!.score).toBe(17.5);
+    expect(marksSchema.parse(entry("0")).entries[0]!.score).toBe(0);
+  });
+  it.each(["-1", "abc", "1.234", "1001"])("rejects %s", (s) => {
+    expect(marksSchema.safeParse(entry(s)).success).toBe(false);
+  });
+});

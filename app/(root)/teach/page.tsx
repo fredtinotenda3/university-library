@@ -25,6 +25,9 @@ const Page = async () => {
               <Link href={`/teach/classes/${c.id}`} className="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-sm font-semibold text-dark-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 Take attendance
               </Link>
+              <Link href={`/teach/classes/${c.id}/grades`} className="ml-2 mt-4 inline-block rounded-md bg-dark-100 px-4 py-2 text-sm font-semibold text-light-100 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                Grades
+              </Link>
             </li>
           ))}
         </ul>

@@ -18,7 +18,7 @@ export interface Marker {
 }
 
 /** The class, if this person may record attendance for it. Administrators: any class. Teachers: only their own. */
-async function loadClassFor(tx: Tx, who: Marker, classId: string) {
+export async function loadClassFor(tx: Tx, who: Marker, classId: string) {
   const [cls] = await tx
     .select({ id: classes.id, name: classes.name, teacherMembershipId: classes.teacherMembershipId })
     .from(classes)

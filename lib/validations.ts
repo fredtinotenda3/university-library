@@ -182,3 +182,49 @@ export const attendanceSchema = z.object({
     .max(500, "Too many people in one save"),
 });
 export type AttendanceInput = z.output<typeof attendanceSchema>;
+
+export const ASSESSMENT_KINDS = ["TEST", "EXAM", "ASSIGNMENT"] as const;
+export const ASSESSMENT_KIND_LABEL: Record<(typeof ASSESSMENT_KINDS)[number], string> = {
+  TEST: "Test",
+  EXAM: "Exam",
+  ASSIGNMENT: "Assignment",
+};
+
+/** At most two decimal places (matches numeric(6,2)). */
+const twoDecimals = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
+
+export const assessmentSchema = z.object({
+  classId: z.string().uuid(),
+  title: z.string().trim().min(2, "Enter a title, for example Term 1 Test").max(255),
+  kind: z.enum(ASSESSMENT_KINDS),
+  maxScore: z.coerce
+    .number({ invalid_type_error: "Enter the maximum score" })
+    .gt(0, "Must be above 0")
+    .max(1000, "At most 1000")
+    .refine(twoDecimals, "At most 2 decimal places"),
+  weight: z.coerce.number().int("Whole number").min(1, "At least 1").max(100, "At most 100"),
+  heldOn: z.preprocess(blankToUndefined, isoDate.optional()),
+});
+
+export const marksSchema = z.object({
+  assessmentId: z.string().uuid(),
+  entries: z
+    .array(
+      z.object({
+        membershipId: z.string().uuid(),
+        // Blank = no mark.
+        score: z.preprocess(
+          (v) => (v === "" || v === undefined || v === null ? null : v),
+          z.coerce.number().min(0, "Marks cannot be negative").max(1000).refine(twoDecimals, "At most 2 decimal places").nullable(),
+        ),
+      }),
+    )
+    .min(1, "There is nobody to mark")
+    .max(500, "Too many people in one save"),
+});
+export type MarksInput = z.output<typeof marksSchema>;
+
+export const publishSchema = z.object({
+  assessmentId: z.string().uuid(),
+  published: z.preprocess((v) => v === true || v === "true", z.boolean()),
+});

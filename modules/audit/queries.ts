@@ -81,6 +81,10 @@ const LABELS: Record<string, string> = {
   "enrolment.created": "Enrolled someone in a class",
   "enrolment.withdrawn": "Withdrew someone from a class",
   "attendance.recorded": "Recorded attendance",
+  "assessment.created": "Created an assessment",
+  "assessment.published": "Published results",
+  "assessment.unpublished": "Hid results from students",
+  "marks.recorded": "Recorded marks",
 };
 
 export const auditLabel = (action: string) => LABELS[action] ?? action;

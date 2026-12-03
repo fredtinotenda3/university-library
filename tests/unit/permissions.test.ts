@@ -61,3 +61,13 @@ describe("teacher role", () => {
     expect(can("ADMIN", "APPROVED", "attendance:record")).toBe(true);
   });
 });
+
+describe("grades permission", () => {
+  it("is held by teachers and administrators only", () => {
+    expect(can("TEACHER", "APPROVED", "grades:record")).toBe(true);
+    expect(can("ADMIN", "APPROVED", "grades:record")).toBe(true);
+    expect(can("MEMBER", "APPROVED", "grades:record")).toBe(false);
+    expect(can("LIBRARIAN", "APPROVED", "grades:record")).toBe(false);
+    expect(can("TEACHER", "PENDING", "grades:record")).toBe(false);
+  });
+});

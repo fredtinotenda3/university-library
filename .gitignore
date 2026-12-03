@@ -35,6 +35,9 @@ yarn-error.log*
 .env.*
 !.env.example
 
+# local test credentials written by npm run seed:dev
+dev-users.local.txt
+
 # IDE
 .idea/
 

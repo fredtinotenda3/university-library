@@ -17,6 +17,7 @@ export default function ActionForm({
   submitLabel,
   successMessage,
   resetOnSuccess = true,
+  tone = "light",
   extra,
   className,
   children,
@@ -25,6 +26,8 @@ export default function ActionForm({
   submitLabel: string;
   successMessage: string;
   resetOnSuccess?: boolean;
+  /** "dark" for pages on the dark member theme. */
+  tone?: "light" | "dark";
   /** Values the form always sends (ids), not typed by the user. */
   extra?: Record<string, unknown>;
   className?: string;
@@ -55,11 +58,11 @@ export default function ActionForm({
   };
 
   return (
-    <form ref={ref} onSubmit={onSubmit} className={className ?? "grid gap-4 sm:grid-cols-2"} aria-busy={pending}>
+    <form ref={ref} onSubmit={onSubmit} data-tone={tone} className={`group ${className ?? "grid gap-4 sm:grid-cols-2"}`} aria-busy={pending}>
       {children}
       <div className="flex flex-col gap-2 sm:col-span-2">
-        {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
-        <Button type="submit" className="w-fit bg-primary-admin text-white" disabled={pending}>
+        {error && <p role="alert" className="text-sm text-red-800 group-data-[tone=dark]:text-red-400">{error}</p>}
+        <Button type="submit" className="w-fit bg-primary-admin text-white group-data-[tone=dark]:bg-primary group-data-[tone=dark]:text-dark-100" disabled={pending}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </div>
@@ -88,14 +91,14 @@ export function Field({
   const id = `f-${name}`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-dark-500">
+      <label htmlFor={id} className="text-sm font-medium text-dark-500 group-data-[tone=dark]:text-light-100">
         {label}
         {required && <span aria-hidden> *</span>}
       </label>
       {children ?? (
         <input id={id} name={name} type={type} required={required} defaultValue={defaultValue ?? undefined} aria-describedby={hint ? `${id}-hint` : undefined} className="book-form_input rounded-md px-4" />
       )}
-      {hint && <p id={`${id}-hint`} className="text-xs text-slate-500">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="text-xs text-slate-500 group-data-[tone=dark]:text-light-500">{hint}</p>}
     </div>
   );
 }

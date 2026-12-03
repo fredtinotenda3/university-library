@@ -16,6 +16,7 @@
     "db:studio": "drizzle-kit studio",
     "db:verify-rls": "tsx scripts/verify-rls.ts",
     "admin:promote": "tsx scripts/promote-admin.ts",
+    "seed:dev": "tsx scripts/seed-dev-users.ts",
     "db:baseline": "tsx scripts/baseline-migrations.ts",
     "db:fix-duplicate-loans": "tsx scripts/fix-duplicate-loans.ts",
     "institution:create": "tsx scripts/create-institution.ts"

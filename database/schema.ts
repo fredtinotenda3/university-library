@@ -6,6 +6,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   text,
@@ -35,6 +36,12 @@ export const MEMBERSHIP_ROLE_ENUM = pgEnum("membership_role", [
   "LIBRARIAN",
   "ADMIN",
   "TEACHER",
+]);
+
+export const ASSESSMENT_KIND_ENUM = pgEnum("assessment_kind", [
+  "TEST",
+  "EXAM",
+  "ASSIGNMENT",
 ]);
 
 export const ATTENDANCE_STATUS_ENUM = pgEnum("attendance_status", [
@@ -406,6 +413,70 @@ export const attendanceRecords = pgTable(
   ],
 );
 
+/** A test, exam or assignment for one class. Marks are hidden from students until published. */
+export const assessments = pgTable(
+  "assessments",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    classId: uuid("class_id").notNull(),
+    title: varchar("title", { length: 255 }).notNull(),
+    kind: ASSESSMENT_KIND_ENUM("kind").notNull().default("TEST"),
+    maxScore: numeric("max_score", { precision: 6, scale: 2 }).notNull(),
+    /** Share of the class result, in percent points relative to the other assessments. */
+    weight: integer("weight").notNull().default(100),
+    heldOn: date("held_on"),
+    isPublished: boolean("is_published").notNull().default(false),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("assessments_institution_id_key").on(t.institutionId, t.id),
+    unique("assessments_class_title_key").on(t.classId, t.title),
+    foreignKey({
+      name: "assessments_class_fk",
+      columns: [t.institutionId, t.classId],
+      foreignColumns: [classes.institutionId, classes.id],
+    }),
+    check("assessments_max_score_range", sql`${t.maxScore} > 0 AND ${t.maxScore} <= 1000`),
+    check("assessments_weight_range", sql`${t.weight} BETWEEN 1 AND 100`),
+    index("assessments_class_idx").on(t.institutionId, t.classId),
+  ],
+);
+
+/** A person's score in one assessment. `score` NULL means "no mark" (cleared or absent). */
+export const marks = pgTable(
+  "marks",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    assessmentId: uuid("assessment_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    score: numeric("score", { precision: 6, scale: 2 }),
+    recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("marks_assessment_member_key").on(t.assessmentId, t.membershipId),
+    foreignKey({
+      name: "marks_assessment_fk",
+      columns: [t.institutionId, t.assessmentId],
+      foreignColumns: [assessments.institutionId, assessments.id],
+    }),
+    foreignKey({
+      name: "marks_membership_fk",
+      columns: [t.institutionId, t.membershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    check("marks_score_non_negative", sql`${t.score} IS NULL OR ${t.score} >= 0`),
+    index("marks_member_idx").on(t.institutionId, t.membershipId),
+  ],
+);
+
 /** Append-only record of privileged actions. */
 export const auditLogs = pgTable(
   "audit_logs",
@@ -442,3 +513,5 @@ export type SubjectRow = typeof subjects.$inferSelect;
 export type ClassRow = typeof classes.$inferSelect;
 export type EnrolmentRow = typeof enrolments.$inferSelect;
 export type AttendanceRecordRow = typeof attendanceRecords.$inferSelect;
+export type AssessmentRow = typeof assessments.$inferSelect;
+export type MarkRow = typeof marks.$inferSelect;

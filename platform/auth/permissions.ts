@@ -17,10 +17,11 @@ export type Permission =
   | "academics:manage"
   | "classes:teach"
   | "attendance:record"
+  | "grades:record"
   | "admin:access";
 
 const MEMBER: Permission[] = ["library:read", "library:borrow", "academics:read"];
-const TEACHER: Permission[] = [...MEMBER, "classes:teach", "attendance:record"];
+const TEACHER: Permission[] = [...MEMBER, "classes:teach", "attendance:record", "grades:record"];
 const LIBRARIAN: Permission[] = [
   ...MEMBER,
   "admin:access",
@@ -32,6 +33,7 @@ const ADMIN: Permission[] = [
   ...LIBRARIAN,
   "classes:teach",
   "attendance:record",
+  "grades:record",
   "members:manage",
   "audit:read",
   "institution:manage",
