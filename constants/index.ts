@@ -2,6 +2,7 @@ export const navigationLinks = [
   { href: "/", label: "Home" },
   { href: "/library", label: "Library" },
   { href: "/my-classes", label: "My Classes" },
+  { href: "/timetable", label: "Timetable" },
   { href: "/my-grades", label: "My Grades" },
   { href: "/my-profile", label: "My Profile" },
 ] as const;

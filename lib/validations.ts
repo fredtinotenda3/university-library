@@ -230,3 +230,20 @@ export const publishSchema = z.object({
 });
 
 export const gradeScaleSchema = z.object({ scale: z.string().max(1000, "That is too long") });
+
+/* ----------------------------- Timetable ----------------------------------- */
+
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use the time format HH:MM, for example 08:30");
+
+export const slotSchema = z
+  .object({
+    classId: z.string().uuid(),
+    weekday: z.coerce.number().int().min(1, "Choose a day").max(7, "Choose a day"),
+    startTime: hhmm,
+    endTime: hhmm,
+    room: z.preprocess(blankToUndefined, z.string().trim().max(60, "Room names are limited to 60 characters").optional()),
+  })
+  .refine((v) => v.endTime > v.startTime, { path: ["endTime"], message: "The end time must be after the start time" });
+export type SlotInput = z.output<typeof slotSchema>;

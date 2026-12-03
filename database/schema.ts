@@ -2,6 +2,7 @@ import {
   boolean,
   check,
   date,
+  time,
   foreignKey,
   index,
   integer,
@@ -416,6 +417,37 @@ export const attendanceRecords = pgTable(
     }),
     index("attendance_class_date_idx").on(t.institutionId, t.classId, t.date),
     index("attendance_member_idx").on(t.institutionId, t.membershipId, t.date),
+  ],
+);
+
+/** One weekly session of a class (weekday 1 = Monday .. 7 = Sunday). Clashes are checked by the service under a lock. */
+export const timetableSlots = pgTable(
+  "timetable_slots",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    classId: uuid("class_id").notNull(),
+    weekday: integer("weekday").notNull(),
+    startTime: time("start_time").notNull(),
+    endTime: time("end_time").notNull(),
+    room: varchar("room", { length: 60 }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("timetable_class_start_key").on(t.classId, t.weekday, t.startTime),
+    foreignKey({
+      name: "timetable_class_fk",
+      columns: [t.institutionId, t.classId],
+      foreignColumns: [classes.institutionId, classes.id],
+    }),
+    check("timetable_weekday_range", sql`${t.weekday} BETWEEN 1 AND 7`),
+    check("timetable_time_order", sql`${t.endTime} > ${t.startTime}`),
+    index("timetable_class_idx").on(t.institutionId, t.classId),
+    index("timetable_day_idx").on(t.institutionId, t.weekday, t.startTime),
   ],
 );
 

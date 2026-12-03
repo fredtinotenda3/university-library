@@ -17,12 +17,14 @@ import {
   enrolSchema,
   gradeScaleSchema,
   idSchema,
+  slotSchema,
   subjectSchema,
 } from "@/lib/validations";
 import { createAssessment, saveMarks, setPublished } from "@/modules/academics/grades";
 import { setGradeScale } from "@/modules/academics/grade-scale";
 import { parseScaleText } from "@/modules/academics/grade-calc";
 import { DomainError } from "@/platform/errors";
+import { addSlot, removeSlot } from "@/modules/academics/timetable";
 import { saveAttendance } from "@/modules/academics/attendance";
 import { todayIn } from "@/platform/time";
 import {
@@ -172,5 +174,23 @@ export async function resetGradeScaleAction() {
     await scoped(ctx, (tx, a) => setGradeScale(tx, { institutionId: a.institutionId, actorUserId: a.actorUserId }, null));
     revalidatePath("/admin/academics");
     revalidatePath("/my-grades");
+  });
+}
+
+export async function addSlotAction(values: unknown) {
+  return runAction("academics:manage", async (ctx) => {
+    const input = slotSchema.parse(values);
+    await scoped(ctx, (tx, a) => addSlot(tx, a, input));
+    revalidatePath("/admin/classes", "layout");
+    revalidatePath("/timetable");
+  });
+}
+
+export async function removeSlotAction(values: unknown) {
+  return runAction("academics:manage", async (ctx) => {
+    const { id } = idSchema.parse(values);
+    await scoped(ctx, (tx, a) => removeSlot(tx, a, id));
+    revalidatePath("/admin/classes", "layout");
+    revalidatePath("/timetable");
   });
 }

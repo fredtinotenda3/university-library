@@ -39,6 +39,7 @@ export async function createAppRole(client: PGlite) {
     GRANT SELECT, INSERT, UPDATE ON users, memberships, books, borrow_records TO ems_app;
     GRANT SELECT, INSERT, UPDATE ON academic_years, subjects, classes, enrolments, attendance_records, assessments, marks TO ems_app;
     GRANT SELECT, INSERT ON audit_logs TO ems_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON timetable_slots TO ems_app;
     GRANT EXECUTE ON FUNCTION app_current_institution(), app_current_user() TO ems_app;
   `);
 }

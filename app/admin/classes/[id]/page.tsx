@@ -8,8 +8,10 @@ import { Table, Th, Td, EmptyRow } from "@/components/ui/table";
 import { requirePagePermission } from "@/platform/auth/context";
 import { inTenant } from "@/modules/library/queries";
 import { getClassDetail, listPeople } from "@/modules/academics/service";
-import { enrolAction, updateClassAction, withdrawAction } from "@/modules/academics/actions";
+import { addSlotAction, enrolAction, removeSlotAction, updateClassAction, withdrawAction } from "@/modules/academics/actions";
 import { formatInZone } from "@/platform/time";
+import { classSlots } from "@/modules/academics/timetable";
+import { WEEKDAYS } from "@/lib/validations";
 
 export const metadata: Metadata = { title: "Class · Admin" };
 type Props = { params: Promise<{ id: string }> };
@@ -20,10 +22,10 @@ const Page = async ({ params }: Props) => {
   const ctx = await requirePagePermission("academics:manage", "/admin");
   const data = await inTenant(ctx, async (tx) => {
     const cls = await getClassDetail(tx, id.data);
-    return cls ? { cls, people: await listPeople(tx) } : null;
+    return cls ? { cls, people: await listPeople(tx), slots: await classSlots(tx, cls.id) } : null;
   });
   if (!data) notFound();
-  const { cls, people } = data;
+  const { cls, people, slots } = data;
   const enrolled = new Set(cls.roster.map((r) => r.membershipId));
   const candidates = people.filter((p) => !enrolled.has(p.membershipId));
 
@@ -42,6 +44,39 @@ const Page = async ({ params }: Props) => {
             </select>
           </Field>
           <Field label="Capacity" name="capacity" type="number" defaultValue={cls.capacity} hint="Leave empty for no limit" />
+        </ActionForm>
+      </section>
+
+      <section aria-labelledby="timetable" className="mt-6 w-full rounded-2xl bg-white p-7">
+        <h2 id="timetable" className="text-xl font-semibold text-dark-400">Timetable</h2>
+        <div className="mt-4">
+          <Table caption="Weekly sessions">
+            <thead><tr><Th>Day</Th><Th>Time</Th><Th>Room</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
+            <tbody>
+              {slots.length === 0 && <EmptyRow cols={4} message="No sessions scheduled yet." />}
+              {slots.map((s) => (
+                <tr key={s.id}>
+                  <Td className="font-semibold">{WEEKDAYS[s.weekday - 1]}</Td>
+                  <Td>{s.startTime}–{s.endTime}</Td>
+                  <Td>{s.room ?? "—"}</Td>
+                  <Td><ActionButton action={removeSlotAction} values={{ id: s.id }} label="Remove" ariaLabel={`Remove ${WEEKDAYS[s.weekday - 1]} ${s.startTime} session`} confirm="Remove this session?" successMessage="Session removed" /></Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
+        <h3 className="mt-8 text-base font-semibold text-dark-400">Add a session</h3>
+        <p className="mt-1 text-sm text-slate-600">A session cannot overlap another session of this class, of the same teacher, or in the same room.</p>
+        <ActionForm action={addSlotAction} extra={{ classId: cls.id }} submitLabel="Add session" successMessage="Session added" className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Day" name="weekday" required>
+            <select id="f-weekday" name="weekday" required defaultValue="" className={selectClass}>
+              <option value="" disabled>Choose a day</option>
+              {WEEKDAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
+            </select>
+          </Field>
+          <Field label="Starts" name="startTime" type="time" required />
+          <Field label="Ends" name="endTime" type="time" required />
+          <Field label="Room" name="room" hint="Optional, for example Lab 2" />
         </ActionForm>
       </section>
 

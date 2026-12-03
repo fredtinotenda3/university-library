@@ -86,6 +86,8 @@ const LABELS: Record<string, string> = {
   "assessment.unpublished": "Hid results from students",
   "marks.recorded": "Recorded marks",
   "grade_scale.updated": "Changed the grade scale",
+  "timetable.slot_added": "Added a timetable session",
+  "timetable.slot_removed": "Removed a timetable session",
 };
 
 export const auditLabel = (action: string) => LABELS[action] ?? action;
