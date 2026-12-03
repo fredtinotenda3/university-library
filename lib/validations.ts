@@ -228,3 +228,5 @@ export const publishSchema = z.object({
   assessmentId: z.string().uuid(),
   published: z.preprocess((v) => v === true || v === "true", z.boolean()),
 });
+
+export const gradeScaleSchema = z.object({ scale: z.string().max(1000, "That is too long") });

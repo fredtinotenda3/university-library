@@ -15,10 +15,14 @@ import {
   classSchema,
   classUpdateSchema,
   enrolSchema,
+  gradeScaleSchema,
   idSchema,
   subjectSchema,
 } from "@/lib/validations";
 import { createAssessment, saveMarks, setPublished } from "@/modules/academics/grades";
+import { setGradeScale } from "@/modules/academics/grade-scale";
+import { parseScaleText } from "@/modules/academics/grade-calc";
+import { DomainError } from "@/platform/errors";
 import { saveAttendance } from "@/modules/academics/attendance";
 import { todayIn } from "@/platform/time";
 import {
@@ -145,5 +149,28 @@ export async function setPublishedAction(values: unknown) {
     revalidatePath("/teach", "layout");
     revalidatePath("/my-grades");
     return r;
+  });
+}
+
+export async function setGradeScaleAction(values: unknown) {
+  return runAction("academics:manage", async (ctx) => {
+    const { scale } = gradeScaleSchema.parse(values);
+    let bands;
+    try {
+      bands = parseScaleText(scale);
+    } catch (e) {
+      throw new DomainError("INVALID_SCALE", e instanceof Error ? e.message : "Invalid grade scale.");
+    }
+    await scoped(ctx, (tx, a) => setGradeScale(tx, { institutionId: a.institutionId, actorUserId: a.actorUserId }, bands));
+    revalidatePath("/admin/academics");
+    revalidatePath("/my-grades");
+  });
+}
+
+export async function resetGradeScaleAction() {
+  return runAction("academics:manage", async (ctx) => {
+    await scoped(ctx, (tx, a) => setGradeScale(tx, { institutionId: a.institutionId, actorUserId: a.actorUserId }, null));
+    revalidatePath("/admin/academics");
+    revalidatePath("/my-grades");
   });
 }

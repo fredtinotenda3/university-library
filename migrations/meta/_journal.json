@@ -43,6 +43,13 @@
       "when": 1796123815217,
       "tag": "0005_assessments_and_marks",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796210215217,
+      "tag": "0006_grade_scale",
+      "breakpoints": true
     }
   ]
 }

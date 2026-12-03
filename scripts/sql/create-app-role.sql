@@ -16,7 +16,7 @@ END $$;
 
 GRANT USAGE ON SCHEMA public TO ems_app;
 GRANT SELECT ON institutions TO ems_app;
-GRANT UPDATE (name, type, timezone, loan_days, max_active_loans) ON institutions TO ems_app;
+GRANT UPDATE (name, type, timezone, loan_days, max_active_loans, grade_scale) ON institutions TO ems_app;
 GRANT SELECT, INSERT, UPDATE ON users, memberships, books, borrow_records TO ems_app;
 GRANT SELECT, INSERT, UPDATE ON academic_years, subjects, classes, enrolments, attendance_records, assessments, marks TO ems_app;
 GRANT SELECT, INSERT ON audit_logs TO ems_app;

@@ -109,11 +109,17 @@ export const institutions = pgTable(
     loanDays: integer("loan_days").notNull().default(7),
     maxActiveLoans: integer("max_active_loans").notNull().default(5),
     isActive: boolean("is_active").notNull().default(true),
+    /** Grade bands [{ min, grade }]; NULL means the built-in default scale. */
+    gradeScale: jsonb("grade_scale").$type<{ min: number; grade: string }[]>(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (t) => [
+    check(
+      "institutions_grade_scale_shape",
+      sql`${t.gradeScale} IS NULL OR (jsonb_typeof(${t.gradeScale}) = 'array' AND jsonb_array_length(${t.gradeScale}) BETWEEN 2 AND 15)`,
+    ),
     check("institutions_loan_days_range", sql`${t.loanDays} BETWEEN 1 AND 120`),
     check(
       "institutions_max_loans_range",

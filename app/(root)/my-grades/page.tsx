@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { requirePagePermission } from "@/platform/auth/context";
 import { inTenant } from "@/modules/library/queries";
+import Link from "next/link";
 import { myReport } from "@/modules/academics/grades";
+import { getGradeScale } from "@/modules/academics/grade-scale";
 import { percentLabel } from "@/modules/academics/grade-calc";
 import { ASSESSMENT_KIND_LABEL } from "@/lib/validations";
 import { formatDate } from "@/platform/time";
@@ -10,11 +12,14 @@ export const metadata: Metadata = { title: "My grades" };
 
 const Page = async () => {
   const ctx = await requirePagePermission("academics:read", "/");
-  const report = await inTenant(ctx, (tx) => myReport(tx, ctx.membershipId));
+  const report = await inTenant(ctx, async (tx) => myReport(tx, ctx.membershipId, (await getGradeScale(tx, ctx.institutionId)).scale));
 
   return (
     <section aria-labelledby="grades">
-      <h1 id="grades" className="font-bebas-neue text-4xl text-light-100">My grades</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 id="grades" className="font-bebas-neue text-4xl text-light-100">My grades</h1>
+        {report.length > 0 && <Link href="/my-report" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-dark-100">Printable report card</Link>}
+      </div>
       {report.length === 0 ? (
         <p className="mt-6 text-light-100">No results have been published for you yet.</p>
       ) : (

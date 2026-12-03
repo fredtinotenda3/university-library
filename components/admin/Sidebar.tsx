@@ -18,7 +18,7 @@ const Sidebar = ({ switcher, links, institutionName, user }: Props) => {
   const pathname = usePathname();
 
   return (
-    <aside className="admin-sidebar" aria-label="Admin">
+    <aside className="admin-sidebar print:hidden" aria-label="Admin">
       <div>
         <div className="logo">
           <Image src="/icons/admin/logo.svg" alt="" height={37} width={37} />

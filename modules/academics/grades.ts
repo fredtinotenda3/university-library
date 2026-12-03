@@ -1,11 +1,13 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { academicYears, assessments, classes, enrolments, marks, memberships, users } from "@/database/schema";
+import { alias } from "drizzle-orm/pg-core";
+import { academicYears, assessments, classes, enrolments, marks, memberships, subjects, users } from "@/database/schema";
 import type { Tx } from "@/platform/db/types";
 import { DomainError } from "@/platform/errors";
 import { isCheckViolation, isUniqueViolation } from "@/platform/db/tenant";
 import { recordAudit } from "@/platform/audit";
 import { loadClassFor, type Marker } from "@/modules/academics/attendance";
-import { gradeFor, toScore, weightedPercent } from "@/modules/academics/grade-calc";
+import { DEFAULT_GRADE_SCALE, gradeFor, toScore, weightedPercent, type GradeBand } from "@/modules/academics/grade-calc";
+import { getGradeScale } from "@/modules/academics/grade-scale";
 
 export interface AssessmentSummary {
   id: string;
@@ -207,6 +209,7 @@ export interface GradebookRow {
 /** Teacher view: everyone's marks across all assessments, with the weighted result. */
 export async function classGradebook(tx: Tx, who: Marker, classId: string) {
   const list = await listAssessments(tx, who, classId);
+  const { scale } = await getGradeScale(tx, who.institutionId);
   const students = await tx
     .select({ membershipId: memberships.id, name: users.fullName, memberNumber: memberships.memberNumber })
     .from(enrolments)
@@ -225,7 +228,7 @@ export async function classGradebook(tx: Tx, who: Marker, classId: string) {
     const scores: Record<string, number | null> = {};
     for (const a of list) scores[a.id] = byKey.get(`${a.id}:${s.membershipId}`) ?? null;
     const percent = weightedPercent(list.map((a) => ({ score: scores[a.id] ?? null, max: a.maxScore, weight: a.weight })));
-    return { ...s, scores, percent, grade: gradeFor(percent) };
+    return { ...s, scores, percent, grade: gradeFor(percent, scale) };
   });
   return { assessments: list, rows };
 }
@@ -234,6 +237,9 @@ export interface ReportClass {
   classId: string;
   className: string;
   yearName: string;
+  subjectCode: string | null;
+  subjectName: string | null;
+  teacherName: string | null;
   items: { title: string; kind: string; heldOn: string | null; score: number | null; max: number; weight: number }[];
   percent: number | null;
   grade: string | null;
@@ -243,12 +249,21 @@ export interface ReportClass {
  * A person's own results. ONLY published assessments are included, so unpublished
  * marks never leave the teacher's view.
  */
-export async function myReport(tx: Tx, membershipId: string): Promise<ReportClass[]> {
+export async function myReport(
+  tx: Tx,
+  membershipId: string,
+  scale: readonly GradeBand[] = DEFAULT_GRADE_SCALE,
+): Promise<ReportClass[]> {
+  const teacherMembership = alias(memberships, "teacher_membership");
+  const teacherUser = alias(users, "teacher_user");
   const rows = await tx
     .select({
       classId: classes.id,
       className: classes.name,
       yearName: academicYears.name,
+      subjectCode: subjects.code,
+      subjectName: subjects.name,
+      teacherName: teacherUser.fullName,
       title: assessments.title,
       kind: assessments.kind,
       heldOn: assessments.heldOn,
@@ -259,6 +274,9 @@ export async function myReport(tx: Tx, membershipId: string): Promise<ReportClas
     .from(enrolments)
     .innerJoin(classes, and(eq(classes.institutionId, enrolments.institutionId), eq(classes.id, enrolments.classId)))
     .innerJoin(academicYears, and(eq(academicYears.institutionId, classes.institutionId), eq(academicYears.id, classes.academicYearId)))
+    .leftJoin(subjects, and(eq(subjects.institutionId, classes.institutionId), eq(subjects.id, classes.subjectId)))
+    .leftJoin(teacherMembership, and(eq(teacherMembership.institutionId, classes.institutionId), eq(teacherMembership.id, classes.teacherMembershipId)))
+    .leftJoin(teacherUser, eq(teacherUser.id, teacherMembership.userId))
     .innerJoin(assessments, and(eq(assessments.institutionId, classes.institutionId), eq(assessments.classId, classes.id), eq(assessments.isPublished, true)))
     .leftJoin(marks, and(eq(marks.assessmentId, assessments.id), eq(marks.membershipId, membershipId)))
     .where(and(eq(enrolments.membershipId, membershipId), eq(enrolments.status, "ACTIVE")))
@@ -266,12 +284,12 @@ export async function myReport(tx: Tx, membershipId: string): Promise<ReportClas
 
   const out = new Map<string, ReportClass>();
   for (const r of rows) {
-    const c = out.get(r.classId) ?? { classId: r.classId, className: r.className, yearName: r.yearName, items: [], percent: null, grade: null };
+    const c = out.get(r.classId) ?? { classId: r.classId, className: r.className, yearName: r.yearName, subjectCode: r.subjectCode, subjectName: r.subjectName, teacherName: r.teacherName, items: [], percent: null, grade: null };
     c.items.push({ title: r.title, kind: r.kind, heldOn: r.heldOn, score: toScore(r.score), max: Number(r.max), weight: r.weight });
     out.set(r.classId, c);
   }
   return [...out.values()].map((c) => {
     const percent = weightedPercent(c.items);
-    return { ...c, percent, grade: gradeFor(percent) };
+    return { ...c, percent, grade: gradeFor(percent, scale) };
   });
 }

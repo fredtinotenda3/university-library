@@ -47,3 +47,42 @@ describe("toScore / percentLabel", () => {
     expect(percentLabel(66.666)).toBe("66.7%");
   });
 });
+
+import { formatScaleText, parseScaleText, validateScale } from "@/modules/academics/grade-calc";
+
+describe("grade scale validation and parsing", () => {
+  it("parses one band per line in several notations and sorts high to low", () => {
+    expect(parseScaleText("0 U\n50: C\n75, A\n\n60 B")).toEqual([
+      { min: 75, grade: "A" }, { min: 60, grade: "B" }, { min: 50, grade: "C" }, { min: 0, grade: "U" },
+    ]);
+  });
+  it("round-trips through text", () => {
+    const text = formatScaleText(DEFAULT_GRADE_SCALE);
+    expect(parseScaleText(text)).toEqual([...DEFAULT_GRADE_SCALE]);
+  });
+  it.each([
+    ["80 A", /at least two/],
+    ["50 A\n40 B", /start at 0/],
+    ["0 U\n0 F", /Two bands start at 0/],
+    ["0 U\n50 U", /used twice/],
+    ["0 U\n50 u", /used twice/],
+    ["0 U\n101 A", /0 to 100|not a whole number|Cannot read/],
+    ["0 U\n50.5 A", /Cannot read/],
+    ["0 U\nfifty A", /Cannot read/],
+    ["0 U\n50 A B", /Cannot read/],
+    ["0 U\n50 <script>", /1 to 8 letters/],
+    ["0 U\n50 ABCDEFGHI", /1 to 8 letters/],
+  ])("rejects %j", (text, message) => {
+    expect(() => parseScaleText(text)).toThrow(message);
+  });
+  it("caps the number of bands", () => {
+    const many = Array.from({ length: 16 }, (_, i) => ({ min: i * 6, grade: `G${i}` }));
+    expect(() => validateScale(many)).toThrow(/at most/);
+  });
+  it("lets a custom scale drive gradeFor", () => {
+    const zim = parseScaleText("75 A\n65 B\n50 C\n40 D\n0 U");
+    expect(gradeFor(75, zim)).toBe("A");
+    expect(gradeFor(74.9, zim)).toBe("B");
+    expect(gradeFor(39.9, zim)).toBe("U");
+  });
+});

@@ -18,7 +18,7 @@ const Header = ({ ctx }: { ctx: AuthContext }) => {
   ];
 
   return (
-    <header className="my-6 flex flex-wrap items-center justify-between gap-4 xs:my-10">
+    <header className="my-6 print:hidden flex flex-wrap items-center justify-between gap-4 xs:my-10">
       <Link href="/" className="flex items-center gap-2 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${ctx.institutionName} home`}>
         <Image src="/icons/logo.svg" alt="" width={40} height={40} />
         <span className="hidden font-semibold text-white sm:block">{ctx.institutionName}</span>
