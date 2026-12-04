@@ -46,8 +46,11 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
           .where(eq(users.email, email))
           .limit(1);
 
-        const valid = await compare(password, user?.password ?? DUMMY_HASH);
-        if (!user || !valid) return null;
+        // Invited people have a placeholder instead of a bcrypt hash until they set a password.
+        // Compare against the dummy in that case too, so timing does not reveal such accounts.
+        const hasRealHash = !!user && user.password.startsWith("$2");
+        const valid = await compare(password, hasRealHash ? user.password : DUMMY_HASH);
+        if (!user || !hasRealHash || !valid) return null;
 
         // Pick the institution to sign in to: an approved membership first,
         // then the oldest. (An institution switcher arrives with multi-tenancy.)

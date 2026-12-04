@@ -45,6 +45,8 @@ export async function createAppRole(client: PGlite) {
     GRANT UPDATE (archived_at, archived_by) ON announcements TO ems_app;
     GRANT SELECT, INSERT ON guardian_links TO ems_app;
     GRANT UPDATE (revoked_at, revoked_by) ON guardian_links TO ems_app;
+    GRANT SELECT, INSERT ON account_tokens TO ems_app;
+    GRANT UPDATE (used_at) ON account_tokens TO ems_app;
     GRANT EXECUTE ON FUNCTION app_current_institution(), app_current_user() TO ems_app;
   `);
 }

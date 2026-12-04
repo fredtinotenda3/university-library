@@ -747,3 +747,26 @@ export const guardianLinks = pgTable(
     index("guardian_links_student_idx").on(t.institutionId, t.studentMembershipId),
   ],
 );
+
+/**
+ * One-time links e-mailed to a person: INVITE (set a first password) and RESET (forgot password).
+ * Only a SHA-256 hash of the secret is stored. Like `users`, this table is global (not tenant scoped).
+ */
+export const accountTokens = pgTable(
+  "account_tokens",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    purpose: varchar("purpose", { length: 10 }).notNull(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("account_tokens_purpose", sql`${t.purpose} IN ('INVITE', 'RESET')`),
+    index("account_tokens_user_idx").on(t.userId, t.purpose),
+  ],
+);

@@ -16,6 +16,11 @@ const Page = async ({ searchParams }: Props) => {
   await redirectIfSignedIn(redirectTo ?? "/");
   // Someone sent here from a registration link should get back to registering.
   const signUpHref = redirectTo?.startsWith("/join/") ? redirectTo : undefined;
-  return <SignInForm redirectTo={redirectTo} signUpHref={signUpHref} />;
+  return (
+    <>
+      {one(raw.reset) === "1" && <p role="status" className="mb-4 rounded-md border border-primary p-3 text-sm text-light-100">Your password has been saved. Sign in with it.</p>}
+      <SignInForm redirectTo={redirectTo} signUpHref={signUpHref} />
+    </>
+  );
 };
 export default Page;

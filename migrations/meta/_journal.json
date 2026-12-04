@@ -78,6 +78,13 @@
       "when": 1796555815217,
       "tag": "0010_guardians",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796642215217,
+      "tag": "0011_account_tokens",
+      "breakpoints": true
     }
   ]
 }

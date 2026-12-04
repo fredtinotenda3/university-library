@@ -23,9 +23,11 @@ interface Props<T extends FieldValues> {
   redirectTo?: string;
   signInHref?: string;
   signUpHref?: string;
+  /** Sign-in only: where "Forgot password?" leads. */
+  forgotHref?: string;
 }
 
-const AuthForm = <T extends FieldValues>({ type, schema, defaultValues, onSubmit, institutionName, redirectTo, signInHref, signUpHref }: Props<T>) => {
+const AuthForm = <T extends FieldValues>({ type, schema, defaultValues, onSubmit, institutionName, redirectTo, signInHref, signUpHref, forgotHref }: Props<T>) => {
   const router = useRouter();
   const isSignIn = type === "SIGN_IN";
 
@@ -100,6 +102,10 @@ const AuthForm = <T extends FieldValues>({ type, schema, defaultValues, onSubmit
               )}
             />
           ))}
+
+          {isSignIn && forgotHref && (
+            <p className="text-right text-sm"><Link href={forgotHref} className="font-semibold text-primary">Forgot password?</Link></p>
+          )}
 
           <Button type="submit" className="form-btn" disabled={submitting} aria-busy={submitting}>
             {submitting ? (isSignIn ? "Signing in…" : "Creating account…") : isSignIn ? "Sign in" : "Create account"}

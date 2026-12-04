@@ -13,6 +13,7 @@ export default function SignInForm({ redirectTo, signUpHref }: { redirectTo?: st
       onSubmit={signInWithCredentials}
       redirectTo={redirectTo}
       signUpHref={signUpHref}
+      forgotHref="/forgot-password"
     />
   );
 }

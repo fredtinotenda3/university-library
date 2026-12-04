@@ -318,3 +318,22 @@ export const guardianLinkSchema = z.object({
   studentMembershipId: z.string().uuid("Choose the student"),
   relationship: z.enum(["MOTHER", "FATHER", "GUARDIAN", "OTHER"], { message: "Choose the relationship" }),
 });
+
+/* ---------------------------- Password reset ------------------------------- */
+
+export const forgotPasswordSchema = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email").max(254) });
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, "This link is not valid"),
+    password: z.string().min(8, "Use at least 8 characters").max(72, "Use at most 72 characters"),
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "The two passwords do not match" });
+
+/* ------------------------------ Bulk import -------------------------------- */
+
+export const importSchema = z.object({
+  csv: z.string().min(1, "Choose a file or paste the rows").max(200_000, "The file is too large. Split it into smaller files."),
+  commit: z.boolean(),
+});

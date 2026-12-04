@@ -39,3 +39,31 @@ export const activeEmail = (fullName: string) => ({
   subject: "Thanks for being an active reader",
   html: shell("Welcome back", `<p>Hello ${escapeHtml(fullName)}, keep reading!</p>`),
 });
+
+const button = (href: string, label: string) =>
+  `<p style="margin:24px 0"><a href="${escapeHtml(href)}" style="background:#e7c9a5;color:#16191e;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold">${escapeHtml(label)}</a></p>
+   <p style="font-size:13px;color:#555">If the button does not work, copy this address into your browser:<br>${escapeHtml(href)}</p>`;
+
+export const inviteEmail = (fullName: string, institution: string, link: string) => ({
+  subject: `You have been added to ${institution}`,
+  html: shell(
+    `Welcome, ${fullName}`,
+    `<p><strong>${escapeHtml(institution)}</strong> has created an account for you. Choose a password to start using it. This link works once and expires in 7 days.</p>${button(link, "Set your password")}`,
+  ),
+});
+
+export const addedEmail = (fullName: string, institution: string) => ({
+  subject: `You have been added to ${institution}`,
+  html: shell(
+    `Hello, ${fullName}`,
+    `<p>You have been added to <strong>${escapeHtml(institution)}</strong>. Sign in with your existing account and use the institution switcher to open it.</p>`,
+  ),
+});
+
+export const resetEmail = (link: string) => ({
+  subject: "Reset your password",
+  html: shell(
+    "Reset your password",
+    `<p>Someone asked to reset the password for this account. If it was you, use the button below. This link works once and expires in 1 hour.</p>${button(link, "Choose a new password")}<p>If you did not ask for this, you can ignore this message; your password has not changed.</p>`,
+  ),
+});

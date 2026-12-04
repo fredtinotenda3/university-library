@@ -8,6 +8,9 @@ import { institutionFromSessionUpdate } from "@/platform/auth/session-update";
 const PUBLIC_PREFIXES = [
   "/sign-in",
   "/sign-up",
+  "/forgot-password",
+  "/reset-password",
+  "/api/health", // liveness and readiness probes; reveal nothing
   "/join", // per-institution registration links: /join/<slug>
   "/too-fast",
   "/api/auth", // Auth.js endpoints
