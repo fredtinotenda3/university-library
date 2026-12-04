@@ -16,13 +16,14 @@ export type Permission =
   | "academics:read"
   | "academics:manage"
   | "fees:manage"
+  | "announcements:post"
   | "classes:teach"
   | "attendance:record"
   | "grades:record"
   | "admin:access";
 
 const MEMBER: Permission[] = ["library:read", "library:borrow", "academics:read"];
-const TEACHER: Permission[] = [...MEMBER, "classes:teach", "attendance:record", "grades:record"];
+const TEACHER: Permission[] = [...MEMBER, "classes:teach", "attendance:record", "grades:record", "announcements:post"];
 const LIBRARIAN: Permission[] = [
   ...MEMBER,
   "admin:access",
@@ -40,6 +41,7 @@ const ADMIN: Permission[] = [
   "institution:manage",
   "academics:manage",
   "fees:manage",
+  "announcements:post",
 ];
 
 const GRANTS: Record<Role, ReadonlySet<Permission>> = {

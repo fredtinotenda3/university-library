@@ -299,3 +299,12 @@ export const voidSchema = z.object({
   id: z.string().uuid(),
   reason: z.string().trim().min(3, "Give a short reason (at least 3 characters)").max(255),
 });
+
+/* ---------------------------- Announcements -------------------------------- */
+
+export const announcementSchema = z.object({
+  /** Empty = everyone in the institution (administrators only). */
+  classId: z.preprocess(blankToUndefined, z.string().uuid("Invalid selection").optional()),
+  title: z.string().trim().min(2, "Enter a title").max(150, "Titles are limited to 150 characters"),
+  body: z.string().trim().min(1, "Write the notice").max(5000, "Notices are limited to 5000 characters"),
+});

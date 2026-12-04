@@ -41,6 +41,8 @@ export async function createAppRole(client: PGlite) {
     GRANT SELECT, INSERT ON audit_logs TO ems_app;
     GRANT SELECT, INSERT, UPDATE, DELETE ON timetable_slots TO ems_app;
     GRANT SELECT, INSERT, UPDATE ON fee_charges, fee_payments TO ems_app;
+    GRANT SELECT, INSERT ON announcements, announcement_reads TO ems_app;
+    GRANT UPDATE (archived_at, archived_by) ON announcements TO ems_app;
     GRANT EXECUTE ON FUNCTION app_current_institution(), app_current_user() TO ems_app;
   `);
 }

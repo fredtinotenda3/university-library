@@ -10,6 +10,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -636,5 +637,70 @@ export const feePayments = pgTable(
     check("fee_payments_amount_range", sql`${t.amountCents} BETWEEN 1 AND 1000000000`),
     check("fee_payments_void_pair", sql`(${t.voidedAt} IS NULL) = (${t.voidReason} IS NULL)`),
     index("fee_payments_member_idx").on(t.institutionId, t.membershipId),
+  ],
+);
+
+/**
+ * A notice to everyone in the institution (class_id NULL) or to one class.
+ * Never deleted: it is archived. Only archived_at / archived_by may change (column-level grant).
+ */
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    classId: uuid("class_id"),
+    title: varchar("title", { length: 150 }).notNull(),
+    body: text("body").notNull(),
+    authorMembershipId: uuid("author_membership_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    archivedBy: uuid("archived_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    unique("announcements_institution_id_key").on(t.institutionId, t.id),
+    foreignKey({
+      name: "announcements_class_fk",
+      columns: [t.institutionId, t.classId],
+      foreignColumns: [classes.institutionId, classes.id],
+    }),
+    foreignKey({
+      name: "announcements_author_fk",
+      columns: [t.institutionId, t.authorMembershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    check("announcements_title_len", sql`char_length(btrim(${t.title})) >= 2`),
+    check("announcements_body_len", sql`char_length(btrim(${t.body})) BETWEEN 1 AND 5000`),
+    index("announcements_feed_idx").on(t.institutionId, t.createdAt),
+    index("announcements_class_idx").on(t.institutionId, t.classId),
+  ],
+);
+
+/** Which notices a member has seen. Insert-only. */
+export const announcementReads = pgTable(
+  "announcement_reads",
+  {
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    announcementId: uuid("announcement_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "announcement_reads_pk", columns: [t.announcementId, t.membershipId] }),
+    foreignKey({
+      name: "announcement_reads_announcement_fk",
+      columns: [t.institutionId, t.announcementId],
+      foreignColumns: [announcements.institutionId, announcements.id],
+    }),
+    foreignKey({
+      name: "announcement_reads_membership_fk",
+      columns: [t.institutionId, t.membershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    index("announcement_reads_member_idx").on(t.institutionId, t.membershipId),
   ],
 );

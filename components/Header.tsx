@@ -9,10 +9,11 @@ import { getInitials } from "@/lib/utils";
 import { can } from "@/platform/auth/permissions";
 import type { AuthContext } from "@/platform/auth/context";
 
-const Header = ({ ctx }: { ctx: AuthContext }) => {
+const Header = ({ ctx, unreadNotices = 0 }: { ctx: AuthContext; unreadNotices?: number }) => {
   const isStaff = can(ctx.role, ctx.status, "admin:access");
   const links = [
     ...navigationLinks,
+    ...(can(ctx.role, ctx.status, "academics:read") ? [{ href: "/announcements", label: unreadNotices > 0 ? `Notices (${Math.min(unreadNotices, 99)}${unreadNotices > 99 ? "+" : ""})` : "Notices" }] : []),
     ...(can(ctx.role, ctx.status, "classes:teach") ? [{ href: "/teach", label: "Teaching" }] : []),
     ...(isStaff ? [{ href: "/admin", label: "Admin" }] : []),
   ];
