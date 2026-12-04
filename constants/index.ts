@@ -16,6 +16,7 @@ export const adminSideBarLinks = [
   { img: "/icons/admin/users.svg", route: "/admin/users", text: "Members" },
   { img: "/icons/admin/users.svg", route: "/admin/academics", text: "Academics", permission: "academics:manage" },
   { img: "/icons/admin/bookmark.svg", route: "/admin/classes", text: "Classes", permission: "academics:manage" },
+  { img: "/icons/admin/users.svg", route: "/admin/guardians", text: "Parents", permission: "academics:manage" },
   { img: "/icons/admin/bookmark.svg", route: "/admin/fees", text: "Fees", permission: "fees:manage" },
   { img: "/icons/admin/audit.svg", route: "/admin/audit", text: "Activity log", permission: "audit:read" },
   { img: "/icons/admin/settings.svg", route: "/admin/settings", text: "Settings", permission: "institution:manage" },

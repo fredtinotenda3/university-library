@@ -8,6 +8,7 @@ import { requireContext } from "@/platform/auth/context";
 import { can } from "@/platform/auth/permissions";
 import { inTenant } from "@/modules/library/queries";
 import { unreadCount } from "@/modules/announcements/service";
+import { myChildren } from "@/modules/guardians/service";
 import { getDb } from "@/platform/db/client";
 import { signOut } from "@/auth";
 
@@ -48,10 +49,11 @@ const Layout = async ({ children }: { children: ReactNode }) => {
 
   // The unread badge is a convenience: if it cannot be loaded the page still renders.
   let unreadNotices = 0;
+  let hasChildren = false;
   if (can(ctx.role, ctx.status, "academics:read")) {
     try {
       const who = { institutionId: ctx.institutionId, userId: ctx.userId, membershipId: ctx.membershipId, role: ctx.role };
-      unreadNotices = await inTenant(ctx, (tx) => unreadCount(tx, who));
+      [unreadNotices, hasChildren] = await inTenant(ctx, async (tx) => [await unreadCount(tx, who), (await myChildren(tx, ctx.institutionId, ctx.membershipId)).length > 0] as const);
     } catch (error) {
       console.error("[notices] unread count failed", error);
     }
@@ -60,7 +62,7 @@ const Layout = async ({ children }: { children: ReactNode }) => {
   return (
     <main className="root-container">
       <div className="mx-auto w-full max-w-7xl">
-        <Header ctx={ctx} unreadNotices={unreadNotices} />
+        <Header ctx={ctx} unreadNotices={unreadNotices} hasChildren={hasChildren} />
         <div id="main-content" tabIndex={-1} className="mt-10 pb-20 outline-none">
           <StatusBanner status={ctx.status} />
           {children}

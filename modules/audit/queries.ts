@@ -86,6 +86,8 @@ const LABELS: Record<string, string> = {
   "assessment.unpublished": "Hid results from students",
   "marks.recorded": "Recorded marks",
   "grade_scale.updated": "Changed the grade scale",
+  "guardian.linked": "Linked a parent or guardian to a student",
+  "guardian.unlinked": "Removed a parent or guardian link",
   "announcement.posted": "Posted a notice",
   "announcement.archived": "Archived a notice",
   "fees.class_billed": "Billed a class",

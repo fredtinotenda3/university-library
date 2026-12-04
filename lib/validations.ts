@@ -308,3 +308,13 @@ export const announcementSchema = z.object({
   title: z.string().trim().min(2, "Enter a title").max(150, "Titles are limited to 150 characters"),
   body: z.string().trim().min(1, "Write the notice").max(5000, "Notices are limited to 5000 characters"),
 });
+
+/* ------------------------------ Guardians ---------------------------------- */
+
+export const GUARDIAN_RELATIONSHIP_LABEL = { MOTHER: "Mother", FATHER: "Father", GUARDIAN: "Guardian", OTHER: "Other" } as const;
+
+export const guardianLinkSchema = z.object({
+  guardianMembershipId: z.string().uuid("Choose the parent or guardian"),
+  studentMembershipId: z.string().uuid("Choose the student"),
+  relationship: z.enum(["MOTHER", "FATHER", "GUARDIAN", "OTHER"], { message: "Choose the relationship" }),
+});

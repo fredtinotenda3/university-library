@@ -71,6 +71,13 @@
       "when": 1796469415217,
       "tag": "0009_announcements",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796555815217,
+      "tag": "0010_guardians",
+      "breakpoints": true
     }
   ]
 }

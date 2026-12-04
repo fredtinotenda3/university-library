@@ -704,3 +704,46 @@ export const announcementReads = pgTable(
     index("announcement_reads_member_idx").on(t.institutionId, t.membershipId),
   ],
 );
+
+export const GUARDIAN_RELATIONSHIPS = ["MOTHER", "FATHER", "GUARDIAN", "OTHER"] as const;
+
+/**
+ * A parent or guardian's read-only window onto one student. Both are ordinary memberships of the
+ * same institution. Links are revoked, never deleted; only revoked_at / revoked_by may change.
+ */
+export const guardianLinks = pgTable(
+  "guardian_links",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    guardianMembershipId: uuid("guardian_membership_id").notNull(),
+    studentMembershipId: uuid("student_membership_id").notNull(),
+    relationship: varchar("relationship", { length: 10 }).notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: uuid("revoked_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    foreignKey({
+      name: "guardian_links_guardian_fk",
+      columns: [t.institutionId, t.guardianMembershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    foreignKey({
+      name: "guardian_links_student_fk",
+      columns: [t.institutionId, t.studentMembershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    check("guardian_links_not_self", sql`${t.guardianMembershipId} <> ${t.studentMembershipId}`),
+    check("guardian_links_relationship", sql`${t.relationship} IN ('MOTHER', 'FATHER', 'GUARDIAN', 'OTHER')`),
+    check("guardian_links_revoke_pair", sql`${t.revokedBy} IS NULL OR ${t.revokedAt} IS NOT NULL`),
+    uniqueIndex("guardian_links_active_key")
+      .on(t.institutionId, t.guardianMembershipId, t.studentMembershipId)
+      .where(sql`${t.revokedAt} IS NULL`),
+    index("guardian_links_guardian_idx").on(t.institutionId, t.guardianMembershipId),
+    index("guardian_links_student_idx").on(t.institutionId, t.studentMembershipId),
+  ],
+);
