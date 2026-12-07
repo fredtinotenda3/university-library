@@ -16,6 +16,8 @@
     "db:studio": "drizzle-kit studio",
     "db:verify-rls": "tsx scripts/verify-rls.ts",
     "preflight": "tsx scripts/preflight.ts",
+    "purge": "tsx scripts/purge-expired.ts",
+    "erase-user": "tsx scripts/erase-user.ts",
     "admin:promote": "tsx scripts/promote-admin.ts",
     "seed:dev": "tsx scripts/seed-dev-users.ts",
     "db:baseline": "tsx scripts/baseline-migrations.ts",

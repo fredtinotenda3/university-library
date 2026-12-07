@@ -6,14 +6,16 @@ import { requirePagePermission } from "@/platform/auth/context";
 import { inTenant } from "@/modules/library/queries";
 import { listPeople } from "@/modules/academics/service";
 import { listLinks } from "@/modules/guardians/service";
-import { linkGuardianAction, revokeLinkAction } from "@/modules/guardians/actions";
+import { listOpenInvites } from "@/modules/guardians/invites";
+import { inviteGuardianAction, linkGuardianAction, revokeInviteAction, revokeLinkAction } from "@/modules/guardians/actions";
+import { formatDate } from "@/platform/time";
 import { GUARDIAN_RELATIONSHIP_LABEL } from "@/lib/validations";
 
 export const metadata: Metadata = { title: "Parents and guardians · Admin" };
 
 const Page = async () => {
   const ctx = await requirePagePermission("academics:manage", "/admin");
-  const { links, people } = await inTenant(ctx, async (tx) => ({ links: await listLinks(tx, ctx.institutionId), people: await listPeople(tx) }));
+  const { links, people, invites } = await inTenant(ctx, async (tx) => ({ links: await listLinks(tx, ctx.institutionId), people: await listPeople(tx), invites: await listOpenInvites(tx, ctx.institutionId) }));
   const options = people.map((p) => <option key={p.membershipId} value={p.membershipId}>{p.name} ({p.memberNumber})</option>);
 
   return (
@@ -32,6 +34,42 @@ const Page = async () => {
                   <Td>{l.studentName} ({l.studentNumber})</Td>
                   <Td>{GUARDIAN_RELATIONSHIP_LABEL[l.relationship as keyof typeof GUARDIAN_RELATIONSHIP_LABEL] ?? l.relationship}</Td>
                   <Td><ActionButton action={revokeLinkAction} values={{ id: l.id }} label="Remove" ariaLabel={`Remove ${l.guardianName} as guardian of ${l.studentName}`} confirm={`Remove ${l.guardianName}'s access to ${l.studentName}?`} successMessage="Link removed" /></Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
+
+
+        <h3 className="mt-8 text-base font-semibold text-dark-400">Invite a parent or guardian by e-mail</h3>
+        <p className="mt-1 text-sm text-slate-600">They get a link, sign in with that address and accept. Nothing is shared until they do. People without an account are given one; enter their name.</p>
+        <ActionForm action={inviteGuardianAction} submitLabel="Send invitation" successMessage="Invitation saved" className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field id="f-inviteStudent" label="Student" name="studentMembershipId" required>
+            <select id="f-inviteStudent" name="studentMembershipId" required defaultValue="" className={selectClass}><option value="" disabled>Choose a student</option>{options}</select>
+          </Field>
+          <Field id="f-inviteEmail" label="Parent's e-mail" name="email" type="email" required />
+          <Field id="f-inviteName" label="Parent's full name" name="fullName" hint="Only needed if they have no account yet" />
+          <Field id="f-inviteRelationship" label="Relationship" name="relationship" required>
+            <select id="f-inviteRelationship" name="relationship" required defaultValue="" className={selectClass}>
+              <option value="" disabled>Choose</option>
+              {Object.entries(GUARDIAN_RELATIONSHIP_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </Field>
+        </ActionForm>
+
+        <h3 className="mt-8 text-base font-semibold text-dark-400">Waiting for a reply ({invites.length})</h3>
+        <div className="mt-3">
+          <Table caption="Open invitations">
+            <thead><tr><Th>E-mail</Th><Th>Student</Th><Th>Relationship</Th><Th>Expires</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
+            <tbody>
+              {invites.length === 0 && <EmptyRow cols={5} message="No open invitations." />}
+              {invites.map((i) => (
+                <tr key={i.id}>
+                  <Td className="font-semibold">{i.email}</Td>
+                  <Td>{i.studentName} ({i.studentNumber})</Td>
+                  <Td>{GUARDIAN_RELATIONSHIP_LABEL[i.relationship as keyof typeof GUARDIAN_RELATIONSHIP_LABEL] ?? i.relationship}</Td>
+                  <Td>{i.expired ? "Expired" : formatDate(i.expiresAt.toISOString().slice(0, 10))}</Td>
+                  <Td><ActionButton action={revokeInviteAction} values={{ id: i.id }} label="Remove" ariaLabel={`Remove the invitation to ${i.email}`} confirm={`Remove the invitation to ${i.email}?`} successMessage="Invitation removed" /></Td>
                 </tr>
               ))}
             </tbody>

@@ -84,6 +84,7 @@ export function RoleSelect({ membershipId, role, name, disabled }: { membershipI
       <option value="MEMBER">Member</option>
       <option value="TEACHER">Teacher</option>
       <option value="LIBRARIAN">Librarian</option>
+      <option value="BURSAR">Bursar</option>
       <option value="ADMIN">Administrator</option>
     </select>
   );

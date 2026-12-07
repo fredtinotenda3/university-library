@@ -67,6 +67,30 @@ const Page = async ({ searchParams }: Props) => {
         </div>
       </section>
 
+      <section aria-labelledby="export" className="mt-6 w-full rounded-2xl bg-white p-7">
+        <h2 id="export" className="text-xl font-semibold text-dark-400">Download for your accountant</h2>
+        <p className="mt-1 text-sm text-slate-600">A spreadsheet (CSV) file. Voided entries are marked, never hidden. Dates apply to payments and charges.</p>
+        <form method="get" action="/admin/fees/export" className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="x-kind" className="text-sm font-medium text-dark-500">What to download</label>
+            <select id="x-kind" name="kind" defaultValue="balances" className={selectClass}>
+              <option value="balances">Balances (who owes what)</option>
+              <option value="payments">Payments received</option>
+              <option value="charges">Fees charged</option>
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="x-from" className="text-sm font-medium text-dark-500">From (optional)</label>
+            <input id="x-from" name="from" type="date" className="book-form_input rounded-md px-4" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="x-to" className="text-sm font-medium text-dark-500">To (optional)</label>
+            <input id="x-to" name="to" type="date" className="book-form_input rounded-md px-4" />
+          </div>
+          <button type="submit" className="rounded-md bg-primary-admin px-4 py-2 text-sm font-semibold text-white">Download CSV</button>
+        </form>
+      </section>
+
       <section aria-labelledby="bill" className="mt-6 w-full rounded-2xl bg-white p-7">
         <h2 id="bill" className="text-xl font-semibold text-dark-400">Charge a whole class</h2>
         <p className="mt-1 text-sm text-slate-600">Every actively enrolled student is charged once. Running it again only charges students who have not been charged this item yet.</p>

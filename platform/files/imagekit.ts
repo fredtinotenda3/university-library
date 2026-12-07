@@ -23,3 +23,21 @@ export function getImageKit(): ImageKit {
 export function signedFileUrl(path: string, expireSeconds = 300): string {
   return getImageKit().url({ path, signed: true, expireSeconds });
 }
+
+/** Best-effort removal of a private file by its path. Returns false (and logs) if it could not be found or deleted. */
+export async function deletePrivateFile(path: string): Promise<boolean> {
+  try {
+    const clean = path.startsWith("/") ? path : `/${path}`;
+    const cut = clean.lastIndexOf("/");
+    const name = clean.slice(cut + 1).replace(/["\\]/g, "");
+    if (!name) return false;
+    const found = (await getImageKit().listFiles({ path: clean.slice(0, cut) || "/", searchQuery: `name = "${name}"`, limit: 1 })) as unknown as { type?: string; fileId?: string }[];
+    const file = found.find((f) => f.type !== "folder" && f.fileId);
+    if (!file?.fileId) return false;
+    await getImageKit().deleteFile(file.fileId);
+    return true;
+  } catch (error) {
+    console.error("[imagekit] could not delete a file", error);
+    return false;
+  }
+}

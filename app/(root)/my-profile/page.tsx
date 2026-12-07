@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import LoanCard from "@/components/LoanCard";
+import DeleteAccount from "@/components/profile/DeleteAccount";
 import { requireContext } from "@/platform/auth/context";
 import { ROLE_LABEL } from "@/platform/auth/permissions";
 import { listUserLoans } from "@/modules/library/service";
@@ -29,6 +30,13 @@ const Page = async () => {
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section className="mt-8 rounded-2xl bg-dark-300 p-6" aria-labelledby="mydata">
+        <h2 id="mydata" className="text-xl font-semibold text-light-100">Your data</h2>
+        <p className="mt-2 text-sm text-light-500">Download a copy of what {ctx.institutionName} holds about you, or delete your account.</p>
+        <a href="/api/account/export" download className="mt-3 inline-block rounded-md border border-primary px-4 py-2 text-sm font-semibold text-primary hover:underline">Download my data (JSON)</a>
+        <DeleteAccount />
       </section>
 
       <section className="mt-12" aria-labelledby="active">

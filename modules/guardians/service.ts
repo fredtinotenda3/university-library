@@ -11,7 +11,7 @@ interface Actor {
 
 export const MAX_CHILDREN_PER_GUARDIAN = 20;
 
-async function approved(tx: Tx, institutionId: string, membershipId: string, what: string) {
+export async function approved(tx: Tx, institutionId: string, membershipId: string, what: string) {
   const [m] = await tx
     .select({ id: memberships.id, name: users.fullName, status: memberships.status })
     .from(memberships)

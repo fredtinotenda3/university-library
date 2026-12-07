@@ -52,7 +52,7 @@ export function ForgotPasswordForm() {
   );
 }
 
-export function ResetPasswordForm({ token, invite }: { token: string; invite: boolean }) {
+export function ResetPasswordForm({ token, invite, next }: { token: string; invite: boolean; next?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +69,7 @@ export function ResetPasswordForm({ token, invite }: { token: string; invite: bo
           setError(null);
           start(async () => {
             const res = await completePasswordReset({ token, password: String(f.get("password") ?? ""), confirm: String(f.get("confirm") ?? "") });
-            if (res.success) router.push("/sign-in?reset=1");
+            if (res.success) router.push(next ? `/sign-in?reset=1&callbackUrl=${encodeURIComponent(next)}` : "/sign-in?reset=1");
             else setError(res.error);
           });
         }}

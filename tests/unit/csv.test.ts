@@ -38,3 +38,21 @@ describe("password schemas", () => {
     expect(resetPasswordSchema.safeParse({ token, password: "x".repeat(73), confirm: "x".repeat(73) }).success).toBe(false);
   });
 });
+
+import { safeCell, toCsv } from "@/lib/csv";
+
+describe("toCsv", () => {
+  it("writes CRLF rows with a BOM and quotes what needs it", () => {
+    expect(toCsv([["a", "b,c"], ['say "hi"', "x\ny"]])).toBe('﻿a,"b,c"\r\n"say ""hi""","x\ny"\r\n');
+  });
+  it("neutralises spreadsheet formulas but leaves numbers and negatives alone", () => {
+    for (const bad of ["=1+1", "+cmd", "@SUM(A1)", "-2+3", "\tx", "\rx", "-HYPERLINK(1)"]) expect(safeCell(bad)).toBe(`'${bad}`);
+    for (const ok of ["-5.00", "12.50", "-.5", "Name", "", "a=b"]) expect(safeCell(ok)).toBe(ok);
+    expect(safeCell(null)).toBe("");
+    expect(safeCell(7)).toBe("7");
+  });
+  it("round-trips through the reader", () => {
+    const rows = [["h1", "h2"], ["Moyo, T", 'q"uote'], ["=bad", "plain"]];
+    expect(parseCsv(toCsv(rows))).toEqual([["h1", "h2"], ["Moyo, T", 'q"uote'], ["'=bad", "plain"]]);
+  });
+});

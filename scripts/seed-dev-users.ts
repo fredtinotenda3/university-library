@@ -28,7 +28,7 @@ import { connect } from "./db";
 const FILE = "dev-users.local.txt";
 const DOMAIN = "eduvault.test";
 
-type Role = "ADMIN" | "TEACHER" | "LIBRARIAN" | "MEMBER";
+type Role = "ADMIN" | "TEACHER" | "LIBRARIAN" | "BURSAR" | "MEMBER";
 interface Seed { key: string; name: string; role: Role; status: "APPROVED" | "PENDING"; number: string }
 
 const SEEDS: Seed[] = [
@@ -36,6 +36,7 @@ const SEEDS: Seed[] = [
   { key: "teacher1", name: "Tendai Moyo", role: "TEACHER", status: "APPROVED", number: "DEV-TCH-01" },
   { key: "teacher2", name: "Rudo Chikwanha", role: "TEACHER", status: "APPROVED", number: "DEV-TCH-02" },
   { key: "librarian", name: "Farai Ncube", role: "LIBRARIAN", status: "APPROVED", number: "DEV-LIB-01" },
+  { key: "bursar", name: "Lindiwe Banda", role: "BURSAR", status: "APPROVED", number: "DEV-BUR-01" },
   { key: "student1", name: "Tinashe Dube", role: "MEMBER", status: "APPROVED", number: "DEV-STU-01" },
   { key: "student2", name: "Nyasha Sibanda", role: "MEMBER", status: "APPROVED", number: "DEV-STU-02" },
   { key: "student3", name: "Kudzai Mutasa", role: "MEMBER", status: "APPROVED", number: "DEV-STU-03" },

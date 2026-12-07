@@ -4,12 +4,17 @@ import { ResetPasswordForm } from "@/components/auth/PasswordForms";
 import { one } from "@/lib/search-params";
 import { getDb } from "@/platform/db/client";
 import { peekToken } from "@/platform/auth/tokens";
+import { safeRedirectPath } from "@/lib/redirects";
 
 export const metadata: Metadata = { title: "Choose a password", robots: { index: false } };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const Page = async ({ searchParams }: Props) => {
-  const token = one((await searchParams).token) ?? "";
+  const raw = await searchParams;
+  const token = one(raw.token) ?? "";
+  // After choosing a password, an invited parent carries on to the invitation they were sent.
+  const nextPath = safeRedirectPath(one(raw.next));
+  const next = nextPath?.startsWith("/guardian-invite?") ? nextPath : undefined;
   const found = await peekToken(getDb(), token);
   if (!found) {
     return (
@@ -20,6 +25,6 @@ const Page = async ({ searchParams }: Props) => {
       </div>
     );
   }
-  return <ResetPasswordForm token={token} invite={found.purpose === "INVITE"} />;
+  return <ResetPasswordForm token={token} invite={found.purpose === "INVITE"} next={next} />;
 };
 export default Page;

@@ -67,3 +67,13 @@ export const resetEmail = (link: string) => ({
     `<p>Someone asked to reset the password for this account. If it was you, use the button below. This link works once and expires in 1 hour.</p>${button(link, "Choose a new password")}<p>If you did not ask for this, you can ignore this message; your password has not changed.</p>`,
   ),
 });
+
+export const guardianInviteEmail = (fullName: string | null, institution: string, studentName: string, link: string, newAccount: boolean) => ({
+  subject: `${institution}: invitation to follow ${studentName}'s progress`,
+  html: shell(
+    fullName ? `Hello, ${fullName}` : "Hello",
+    `<p><strong>${escapeHtml(institution)}</strong> has invited you to see <strong>${escapeHtml(studentName)}</strong>'s results, attendance, timetable and fees.</p>
+     <p>${newAccount ? "Choose a password first; you will then be asked to accept the invitation." : "Sign in with this e-mail address and accept the invitation."} This link works once and expires in 14 days.</p>${button(link, newAccount ? "Set your password and accept" : "Accept the invitation")}
+     <p>If you were not expecting this, ignore this message: nothing is shared until you accept.</p>`,
+  ),
+});

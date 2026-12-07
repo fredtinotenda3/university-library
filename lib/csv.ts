@@ -50,3 +50,22 @@ export function parseCsv(input: string): string[][] {
   if (sawAny || field !== "") endRow();
   return rows;
 }
+
+/**
+ * Neutralises spreadsheet formula injection: a cell that would be read as a formula (starts with = + @ tab or CR, or a minus
+ * that is not a plain negative number) is prefixed with an apostrophe so Excel and Sheets show it as text.
+ */
+export function safeCell(value: string | number | null | undefined): string {
+  const s = value === null || value === undefined ? "" : String(value);
+  if (/^[=+@\t\r]/.test(s) || /^-(?![\d.]+$)/.test(s)) return `'${s}`;
+  return s;
+}
+
+/** RFC 4180 writer. CRLF line ends and a BOM so Excel opens UTF-8 names correctly. Every cell passes through `safeCell`. */
+export function toCsv(rows: (string | number | null | undefined)[][]): string {
+  const cell = (v: string | number | null | undefined) => {
+    const s = safeCell(v);
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+}

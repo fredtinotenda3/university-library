@@ -64,7 +64,7 @@ export const reviewSchema = z.object({
 });
 export const roleSchema = z.object({
   membershipId: uuidSchema,
-  role: z.enum(["MEMBER", "TEACHER", "LIBRARIAN", "ADMIN"]),
+  role: z.enum(["MEMBER", "TEACHER", "LIBRARIAN", "BURSAR", "ADMIN"]),
 });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
@@ -319,6 +319,17 @@ export const guardianLinkSchema = z.object({
   relationship: z.enum(["MOTHER", "FATHER", "GUARDIAN", "OTHER"], { message: "Choose the relationship" }),
 });
 
+export const guardianInviteSchema = z.object({
+  studentMembershipId: z.string().uuid("Choose the student"),
+  email: z.string().trim().toLowerCase().email("Enter a valid email").max(254),
+  fullName: z.string().trim().max(255).optional(),
+  relationship: z.enum(["MOTHER", "FATHER", "GUARDIAN", "OTHER"], { message: "Choose the relationship" }),
+});
+export const acceptInviteSchema = z.object({
+  institutionId: z.string().uuid(),
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+});
+
 /* ---------------------------- Password reset ------------------------------- */
 
 export const forgotPasswordSchema = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email").max(254) });
@@ -336,4 +347,15 @@ export const resetPasswordSchema = z
 export const importSchema = z.object({
   csv: z.string().min(1, "Choose a file or paste the rows").max(200_000, "The file is too large. Split it into smaller files."),
   commit: z.boolean(),
+});
+
+/* ---------------------------- Data protection ------------------------------ */
+
+export const eraseMemberSchema = z.object({
+  membershipId: z.string().uuid(),
+  reason: z.string().trim().min(3, "Say why (at least 3 characters)").max(200),
+});
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Enter your password").max(72),
+  confirm: z.literal("DELETE", { message: "Type DELETE to confirm" }),
 });

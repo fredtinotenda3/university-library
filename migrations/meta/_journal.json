@@ -85,6 +85,13 @@
       "when": 1796642215217,
       "tag": "0011_account_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796728615217,
+      "tag": "0012_bursar_guardian_invites",
+      "breakpoints": true
     }
   ]
 }

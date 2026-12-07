@@ -14,11 +14,13 @@ Re-run before launch, before onboarding a new institution, and after any change 
 - [ ] "Forgot password" gives the same answer whether or not the account exists.
 - [ ] Invited accounts have an unusable password until the person sets one.
 - [ ] Bulk import cannot grant ADMIN or LIBRARIAN.
+- [ ] Parent invitations: hashed single-use link, only the invited address can accept, nothing is shared until acceptance.
+- [ ] The bursar role has no access to members, library, academics, the activity log or settings (see the permission tests).
 
 ## Data
 - [ ] Money, marks, attendance, notices and guardian links are append-only (void/archive/revoke) and audited.
 - [ ] Uploaded ID photos are private files. Retention period agreed with each institution.
-- [ ] Personal data export and erasure procedure agreed (not yet automated).
+- [ ] Data protection procedure agreed with each institution (docs/runbooks/data-protection.md): who answers data requests, retention periods, who runs the monthly `npm run purge`.
 
 ## Platform
 - [ ] HTTPS only (HSTS set), `frame-ancestors 'none'`, no `X-Powered-By`.

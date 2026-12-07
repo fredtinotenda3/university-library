@@ -1,4 +1,4 @@
-export const ROLES = ["MEMBER", "TEACHER", "LIBRARIAN", "ADMIN"] as const;
+export const ROLES = ["MEMBER", "TEACHER", "LIBRARIAN", "BURSAR", "ADMIN"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const MEMBERSHIP_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
@@ -16,6 +16,9 @@ export type Permission =
   | "academics:read"
   | "academics:manage"
   | "fees:manage"
+  | "fees:export"
+  | "reports:read"
+  | "privacy:manage"
   | "announcements:post"
   | "classes:teach"
   | "attendance:record"
@@ -31,6 +34,8 @@ const LIBRARIAN: Permission[] = [
   "loans:manage",
   "members:review",
 ];
+/** Runs the fees office: charges, payments, exports and the financial overview. Nothing else. */
+const BURSAR: Permission[] = [...MEMBER, "admin:access", "fees:manage", "fees:export", "reports:read"];
 const ADMIN: Permission[] = [
   ...LIBRARIAN,
   "classes:teach",
@@ -41,6 +46,9 @@ const ADMIN: Permission[] = [
   "institution:manage",
   "academics:manage",
   "fees:manage",
+  "fees:export",
+  "reports:read",
+  "privacy:manage",
   "announcements:post",
 ];
 
@@ -48,6 +56,7 @@ const GRANTS: Record<Role, ReadonlySet<Permission>> = {
   MEMBER: new Set(MEMBER),
   TEACHER: new Set(TEACHER),
   LIBRARIAN: new Set(LIBRARIAN),
+  BURSAR: new Set(BURSAR),
   ADMIN: new Set(ADMIN),
 };
 
@@ -68,5 +77,6 @@ export const ROLE_LABEL: Record<Role, string> = {
   MEMBER: "Member",
   TEACHER: "Teacher",
   LIBRARIAN: "Librarian",
+  BURSAR: "Bursar",
   ADMIN: "Administrator",
 };

@@ -38,6 +38,7 @@ export const MEMBERSHIP_ROLE_ENUM = pgEnum("membership_role", [
   "LIBRARIAN",
   "ADMIN",
   "TEACHER",
+  "BURSAR",
 ]);
 
 export const ASSESSMENT_KIND_ENUM = pgEnum("assessment_kind", [
@@ -768,5 +769,40 @@ export const accountTokens = pgTable(
   (t) => [
     check("account_tokens_purpose", sql`${t.purpose} IN ('INVITE', 'RESET')`),
     index("account_tokens_user_idx").on(t.userId, t.purpose),
+  ],
+);
+
+
+/**
+ * A parent or guardian invited by e-mail to see one student's records. Only a hash of the secret is stored.
+ * Accepting needs a sign-in as the invited address, creates the link, and marks the row; rows are never edited otherwise.
+ */
+export const guardianInvites = pgTable(
+  "guardian_invites",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    studentMembershipId: uuid("student_membership_id").notNull(),
+    email: text("email").notNull(),
+    relationship: varchar("relationship", { length: 10 }).notNull(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    acceptedBy: uuid("accepted_by").references(() => users.id, { onDelete: "set null" }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: "guardian_invites_student_fk",
+      columns: [t.institutionId, t.studentMembershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    check("guardian_invites_relationship", sql`${t.relationship} IN ('MOTHER', 'FATHER', 'GUARDIAN', 'OTHER')`),
+    check("guardian_invites_one_outcome", sql`${t.acceptedAt} IS NULL OR ${t.revokedAt} IS NULL`),
+    index("guardian_invites_student_idx").on(t.institutionId, t.studentMembershipId),
   ],
 );

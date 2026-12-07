@@ -82,3 +82,24 @@ describe("fees permission", () => {
     expect(can("ADMIN", "REJECTED", "fees:manage")).toBe(false);
   });
 });
+
+describe("bursar role", () => {
+  it("runs the fees office and sees reports, and nothing else administrative", () => {
+    for (const p of ["admin:access", "fees:manage", "fees:export", "reports:read", "library:borrow", "academics:read"] as const) {
+      expect(can("BURSAR", "APPROVED", p)).toBe(true);
+    }
+    for (const p of ["members:manage", "members:review", "books:manage", "loans:manage", "academics:manage", "audit:read", "institution:manage", "privacy:manage", "grades:record", "classes:teach"] as const) {
+      expect(can("BURSAR", "APPROVED", p)).toBe(false);
+    }
+  });
+  it("gives nothing until approved", () => {
+    expect(can("BURSAR", "PENDING", "fees:manage")).toBe(false);
+    expect(can("BURSAR", "REJECTED", "fees:export")).toBe(false);
+  });
+  it("keeps data protection and exports with the administrator, and keeps others out", () => {
+    for (const p of ["fees:export", "reports:read", "privacy:manage"] as const) expect(can("ADMIN", "APPROVED", p)).toBe(true);
+    for (const role of ["MEMBER", "TEACHER", "LIBRARIAN"] as const) {
+      for (const p of ["fees:export", "reports:read", "privacy:manage"] as const) expect(can(role, "APPROVED", p)).toBe(false);
+    }
+  });
+});
