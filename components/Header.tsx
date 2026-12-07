@@ -20,17 +20,17 @@ const Header = ({ ctx, unreadNotices = 0, hasChildren = false }: { ctx: AuthCont
   ];
 
   return (
-    <header className="my-6 print:hidden flex flex-wrap items-center justify-between gap-4 xs:my-10">
-      <Link href="/" className="flex items-center gap-2 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${ctx.institutionName} home`}>
+    <header className="relative my-6 flex items-center justify-between gap-3 xs:my-8 xl:gap-4 print:hidden">
+      <Link href="/" className="flex shrink-0 items-center gap-2 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${ctx.institutionName} home`}>
         <Image src="/icons/logo.svg" alt="" width={40} height={40} />
-        <span className="hidden font-semibold text-white sm:block">{ctx.institutionName}</span>
+        <span className="hidden max-w-40 truncate font-semibold text-white sm:block">{ctx.institutionName}</span>
       </Link>
 
-      <nav aria-label="Main" className="order-3 w-full xs:order-none xs:w-auto">
+      <div className="xl:min-w-0 xl:flex-1">
         <NavLinks links={links} />
-      </nav>
+      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-0">
         <InstitutionSwitcher ctx={ctx} />
         <Link href="/my-profile" aria-label="My profile" className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
           <Avatar>
