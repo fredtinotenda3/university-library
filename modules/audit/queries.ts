@@ -93,6 +93,7 @@ const LABELS: Record<string, string> = {
   "guardian.invite_revoked": "Removed a parent invitation",
   "guardian.invite_accepted": "A parent accepted an invitation",
   "fees.exported": "Downloaded a fee report",
+  "fees.reminders_sent": "Sent fee reminders",
   "privacy.exported": "Downloaded a person's data",
   "privacy.member_erased": "Erased a person's identifiers",
   "announcement.posted": "Posted a notice",

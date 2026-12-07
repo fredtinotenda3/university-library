@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "@/components/admin/Header";
-import ActionForm, { Field, selectClass } from "@/components/admin/ActionForm";
+import ActionForm, { ActionButton, Field, selectClass } from "@/components/admin/ActionForm";
 import { Table, Th, Td, EmptyRow } from "@/components/ui/table";
 import { requirePagePermission } from "@/platform/auth/context";
 import { inTenant } from "@/modules/library/queries";
 import { listClasses, listPeople } from "@/modules/academics/service";
 import { outstanding } from "@/modules/fees/service";
-import { billClassAction } from "@/modules/fees/actions";
+import { billClassAction, sendFeeRemindersAction } from "@/modules/fees/actions";
+import { planReminders, REMINDER_COOLDOWN_DAYS } from "@/modules/fees/reminders";
+import { mailConfigured } from "@/platform/notifications/status";
+import { todayIn } from "@/platform/time";
 import { formatMoney, CURRENCY_LABEL } from "@/lib/money";
 import { one } from "@/lib/search-params";
 
@@ -17,8 +20,11 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const Page = async ({ searchParams }: Props) => {
   const q = (one((await searchParams).q) ?? "").trim().toLowerCase().slice(0, 80);
   const ctx = await requirePagePermission("fees:manage", "/admin");
-  const { owing, classList, people } = await inTenant(ctx, async (tx) => ({
+  const today = todayIn(ctx.timezone);
+  const { owing, classList, people, all, late } = await inTenant(ctx, async (tx) => ({
     owing: await outstanding(tx, ctx.institutionId),
+    all: await planReminders(tx, ctx.institutionId, today, new Date(), { overdueOnly: false }),
+    late: await planReminders(tx, ctx.institutionId, today, new Date(), { overdueOnly: true }),
     classList: await listClasses(tx, {}),
     people: await listPeople(tx),
   }));
@@ -64,6 +70,21 @@ const Page = async ({ searchParams }: Props) => {
               ))}
             </tbody>
           </Table>
+        </div>
+      </section>
+
+      <section aria-labelledby="remind" className="mt-6 w-full rounded-2xl bg-white p-7">
+        <h2 id="remind" className="text-xl font-semibold text-dark-400">E-mail reminders</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Sends one e-mail per person who owes (to them and to their linked parents). Nobody is reminded twice within {REMINDER_COOLDOWN_DAYS} days. Right now:
+          {" "}<strong>{all.people.length}</strong> {all.people.length === 1 ? "person" : "people"} can be reminded, <strong>{late.people.length}</strong> of them overdue
+          {all.recentlyReminded > 0 && <>; {all.recentlyReminded} were reminded recently</>}
+          {all.unreachable > 0 && <>; {all.unreachable} have no e-mail address</>}.
+        </p>
+        {!mailConfigured() && <p role="alert" className="mt-2 text-sm font-semibold text-red-800">E-mail is not set up on this site, so reminders cannot be sent.</p>}
+        <div className="mt-3 flex flex-wrap gap-3">
+          <ActionButton action={sendFeeRemindersAction} values={{ overdueOnly: true }} label={`Remind overdue (${late.people.length})`} ariaLabel="E-mail a reminder to everyone whose fees are overdue" confirm={`E-mail ${late.people.length} overdue ${late.people.length === 1 ? "person" : "people"} (and their parents)?`} successMessage="Reminders sent" />
+          <ActionButton action={sendFeeRemindersAction} values={{ overdueOnly: false }} label={`Remind everyone who owes (${all.people.length})`} ariaLabel="E-mail a reminder to everyone who owes" confirm={`E-mail ${all.people.length} ${all.people.length === 1 ? "person" : "people"} (and their parents)?`} successMessage="Reminders sent" />
         </div>
       </section>
 

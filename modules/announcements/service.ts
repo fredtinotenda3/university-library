@@ -43,7 +43,7 @@ export async function postAnnouncement(tx: Tx, who: Marker, v: { classId?: strin
     entityId: row!.id,
     metadata: { title: v.title, audience: className ?? "Everyone" },
   });
-  return row!;
+  return { id: row!.id, audience: className ?? "Everyone" };
 }
 
 /** Archives a notice: administrators any, authors their own. */

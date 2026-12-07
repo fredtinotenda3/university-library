@@ -47,6 +47,9 @@ const Page = async ({ searchParams }: Props) => {
                 <textarea id="f-body" name="body" rows={5} required maxLength={5000} className="book-form_input w-full rounded-md px-4 py-2" />
               </Field>
             </div>
+            <label className="flex items-center gap-2 text-sm text-light-100 sm:col-span-2">
+              <input type="checkbox" name="emailNotice" value="true" className="size-5 accent-primary" /> Also send this by e-mail to everyone it is for
+            </label>
           </ActionForm>
           {ctx.role !== "ADMIN" && targets.length === 0 && <p className="mt-2 text-sm text-light-500">You are not assigned to any class yet, so there is nobody to notify.</p>}
         </div>

@@ -77,3 +77,22 @@ export const guardianInviteEmail = (fullName: string | null, institution: string
      <p>If you were not expecting this, ignore this message: nothing is shared until you accept.</p>`,
   ),
 });
+
+export const noticeEmail = (institution: string, title: string, body: string, audience: string, link: string) => ({
+  subject: `${institution}: ${title}`,
+  html: shell(
+    title,
+    `<p style="color:#6b7280;font-size:13px">${escapeHtml(audience)}</p><p style="white-space:pre-wrap">${escapeHtml(body.length > 1500 ? `${body.slice(0, 1500)}…` : body)}</p>${button(link, "Read it on the site")}`,
+  ),
+});
+
+export const feeReminderEmail = (institution: string, forName: string, lines: { currency: string; amount: string; overdue: string | null }[], link: string, toParent: boolean) => ({
+  subject: `${institution}: fees outstanding${toParent ? ` for ${forName}` : ""}`,
+  html: shell(
+    "Fees outstanding",
+    `<p>${toParent ? `This is a reminder that fees are outstanding for <strong>${escapeHtml(forName)}</strong> at` : "This is a reminder that you have fees outstanding at"} <strong>${escapeHtml(institution)}</strong>:</p>
+     <ul>${lines.map((l) => `<li><strong>${escapeHtml(l.amount)}</strong>${l.overdue ? ` (of which ${escapeHtml(l.overdue)} is past its due date)` : ""}</li>`).join("")}</ul>
+     ${button(link, "See the fee statement")}
+     <p>If you have already paid, thank you; it may not have been recorded yet. Please contact the school office with any question.</p>`,
+  ),
+});

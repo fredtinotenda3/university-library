@@ -27,6 +27,7 @@ GRANT UPDATE (archived_at, archived_by) ON announcements TO ems_app;
 GRANT SELECT, INSERT ON guardian_links TO ems_app;
 GRANT UPDATE (revoked_at, revoked_by) ON guardian_links TO ems_app;
 GRANT SELECT, INSERT ON guardian_invites TO ems_app;
+GRANT SELECT, INSERT ON fee_reminders TO ems_app;
 GRANT UPDATE (accepted_at, accepted_by, revoked_at) ON guardian_invites TO ems_app;
 GRANT SELECT, INSERT ON account_tokens TO ems_app;
 GRANT UPDATE (used_at) ON account_tokens TO ems_app;

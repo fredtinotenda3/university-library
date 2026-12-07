@@ -5,7 +5,11 @@ import { can } from "@/platform/auth/permissions";
 describe("announcementSchema", () => {
   it("accepts a notice and treats a blank class as everyone", () => {
     const r = announcementSchema.parse({ classId: "", title: "  Term dates ", body: " Opens 5 Jan " });
-    expect(r).toEqual({ classId: undefined, title: "Term dates", body: "Opens 5 Jan" });
+    expect(r).toEqual({ classId: undefined, title: "Term dates", body: "Opens 5 Jan", emailNotice: false });
+  });
+  it("reads the e-mail checkbox", () => {
+    for (const v of [true, "true", "on"]) expect(announcementSchema.parse({ title: "Term dates", body: "x", emailNotice: v }).emailNotice).toBe(true);
+    expect(announcementSchema.parse({ title: "Term dates", body: "x" }).emailNotice).toBe(false);
   });
   it.each([
     [{ title: "A", body: "x" }, /Enter a title/],

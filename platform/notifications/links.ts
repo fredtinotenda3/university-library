@@ -14,3 +14,19 @@ export async function deliver(to: string, mail: { subject: string; html: string 
   if (!sent && devLink && serverEnv().NODE_ENV !== "production") console.info(`[email:dev] ${mail.subject} -> ${to}: ${devLink}`);
   return sent;
 }
+
+/** True when links can be built and the mail queue is configured. Checked BEFORE anything is recorded as "sent". */
+export function mailReady(): boolean {
+  const env = serverEnv();
+  return Boolean(siteUrl() && env.QSTASH_TOKEN && env.RESEND_TOKEN);
+}
+
+/** Sends many mails, ten at a time. Returns how many were queued and how many were not; never throws. */
+export async function deliverMany(items: { to: string; mail: { subject: string; html: string } }[]): Promise<{ sent: number; failed: number }> {
+  let sent = 0;
+  for (let i = 0; i < items.length; i += 10) {
+    const results = await Promise.all(items.slice(i, i + 10).map((m) => sendEmail({ to: m.to, ...m.mail })));
+    sent += results.filter(Boolean).length;
+  }
+  return { sent, failed: items.length - sent };
+}

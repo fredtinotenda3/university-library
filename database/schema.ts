@@ -806,3 +806,33 @@ export const guardianInvites = pgTable(
     index("guardian_invites_student_idx").on(t.institutionId, t.studentMembershipId),
   ],
 );
+
+
+/**
+ * One row each time a fee reminder was e-mailed about a person. It is the cool-down record (nobody is reminded twice in a week)
+ * and the proof of what was sent. Append-only: the app role can insert and read, nothing else.
+ */
+export const feeReminders = pgTable(
+  "fee_reminders",
+  {
+    id: uuid("id").notNull().primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "restrict" }),
+    membershipId: uuid("membership_id").notNull(),
+    sentBy: uuid("sent_by").references(() => users.id, { onDelete: "set null" }),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+    recipients: integer("recipients").notNull(),
+    /** Per currency, in cents, as e-mailed: {"USD": 5000}. */
+    owed: jsonb("owed").notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: "fee_reminders_member_fk",
+      columns: [t.institutionId, t.membershipId],
+      foreignColumns: [memberships.institutionId, memberships.id],
+    }),
+    check("fee_reminders_recipients", sql`${t.recipients} BETWEEN 1 AND 20`),
+    index("fee_reminders_member_idx").on(t.institutionId, t.membershipId, t.sentAt),
+  ],
+);

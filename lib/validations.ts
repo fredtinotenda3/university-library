@@ -307,6 +307,11 @@ export const announcementSchema = z.object({
   classId: z.preprocess(blankToUndefined, z.string().uuid("Invalid selection").optional()),
   title: z.string().trim().min(2, "Enter a title").max(150, "Titles are limited to 150 characters"),
   body: z.string().trim().min(1, "Write the notice").max(5000, "Notices are limited to 5000 characters"),
+  /** Also e-mail it to everyone it is for. Off unless ticked. */
+  emailNotice: z.preprocess((v) => v === true || v === "true" || v === "on", z.boolean()),
+});
+export const feeReminderSchema = z.object({
+  overdueOnly: z.preprocess((v) => v === true || v === "true", z.boolean()),
 });
 
 /* ------------------------------ Guardians ---------------------------------- */

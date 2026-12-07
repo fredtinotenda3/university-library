@@ -7,6 +7,13 @@ import { toast } from "@/hooks/use-toast";
 
 type Result = { success: true; data?: unknown } | { success: false; error: string };
 
+/** A server action may return { message } (or { note }) to tell the person something more than "saved", such as "3 e-mails could not be queued". */
+const detail = (res: { data?: unknown }): string | undefined => {
+  const d = res.data as { message?: unknown; note?: unknown } | undefined;
+  const m = d?.message ?? d?.note;
+  return typeof m === "string" ? m : undefined;
+};
+
 /**
  * A plain HTML form (native labels and controls, so it stays accessible) that
  * submits through a server action. The server action validates everything again;
@@ -47,7 +54,7 @@ export default function ActionForm({
     start(async () => {
       const res = await action(values);
       if (res.success) {
-        toast({ title: successMessage });
+        toast({ title: successMessage, description: detail(res) });
         if (resetOnSuccess) ref.current?.reset();
         router.refresh();
       } else {
@@ -136,7 +143,7 @@ export function ActionButton({
         if (confirm && !window.confirm(confirm)) return;
         start(async () => {
           const res = await action(values);
-          if (res.success) toast({ title: successMessage });
+          if (res.success) toast({ title: successMessage, description: detail(res) });
           else toast({ title: "Could not save", description: res.error, variant: "destructive" });
           router.refresh();
         });
