@@ -189,6 +189,7 @@ describe("tenant isolation of academic data (row level security)", () => {
   });
 
   it("the application role cannot delete academic data", async () => {
-    await expectDbError(inA((tx) => tx.delete(subjects)), /permission denied/i);
+    // Subjects, classes, years, assessments and books can be deleted when unused (migration 0014); history cannot.
+    await expectDbError(inA((tx) => tx.delete(enrolments)), /permission denied/i);
   });
 });

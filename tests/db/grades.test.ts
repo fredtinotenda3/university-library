@@ -162,7 +162,6 @@ describe("database guarantees", () => {
       /row-level security/i,
     );
     await expectDbError(run(admin, (tx) => tx.delete(marks)), /permission denied/i);
-    await expectDbError(run(admin, (tx) => tx.delete(assessments)), /permission denied/i);
   });
   it("composite foreign keys block cross-institution assessments even for the owner", async () => {
     await expectDbError(

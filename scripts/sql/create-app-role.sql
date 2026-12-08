@@ -31,6 +31,9 @@ GRANT SELECT, INSERT ON fee_reminders TO ems_app;
 GRANT UPDATE (accepted_at, accepted_by, revoked_at) ON guardian_invites TO ems_app;
 GRANT SELECT, INSERT ON account_tokens TO ems_app;
 GRANT UPDATE (used_at) ON account_tokens TO ems_app;
+GRANT DELETE ON academic_years, subjects, classes, assessments, books TO ems_app;
+GRANT UPDATE (title, body) ON announcements TO ems_app;
+GRANT UPDATE (relationship) ON guardian_links TO ems_app;
 GRANT EXECUTE ON FUNCTION app_current_institution(), app_current_user() TO ems_app;
 
 -- Verify (expect: ems_app | f | f)

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "@/components/admin/Header";
-import ActionForm, { Field, selectClass } from "@/components/admin/ActionForm";
+import ActionForm, { ActionButton, Field, selectClass } from "@/components/admin/ActionForm";
+import Disclosure from "@/components/admin/Disclosure";
+import { deleteClassAction, renameClassAction } from "@/modules/manage/actions";
 import { Table, Th, Td, EmptyRow } from "@/components/ui/table";
 import { requirePagePermission } from "@/platform/auth/context";
 import { inTenant } from "@/modules/library/queries";
@@ -40,9 +42,9 @@ const Page = async ({ searchParams }: Props) => {
         </nav>
         <div className="mt-6">
           <Table caption="Classes">
-            <thead><tr><Th>Class</Th><Th>Year</Th><Th>Subject</Th><Th>Teacher</Th><Th>Enrolled</Th></tr></thead>
+            <thead><tr><Th>Class</Th><Th>Year</Th><Th>Subject</Th><Th>Teacher</Th><Th>Enrolled</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
             <tbody>
-              {items.length === 0 && <EmptyRow cols={5} message={years.length === 0 ? "Add an academic year first (Academics), then create classes." : "No classes yet."} />}
+              {items.length === 0 && <EmptyRow cols={6} message={years.length === 0 ? "Add an academic year first (Academics), then create classes." : "No classes yet."} />}
               {items.map((c) => (
                 <tr key={c.id}>
                   <Td><Link href={`/admin/classes/${c.id}`} className="font-semibold text-primary-admin underline-offset-2 hover:underline">{c.name}</Link></Td>
@@ -50,6 +52,23 @@ const Page = async ({ searchParams }: Props) => {
                   <Td>{c.subjectCode ? `${c.subjectCode} · ${c.subjectName}` : <span className="text-light-500">—</span>}</Td>
                   <Td>{c.teacherName ?? <span className="text-light-500">Unassigned</span>}</Td>
                   <Td>{c.enrolled}{c.capacity ? ` / ${c.capacity}` : ""}</Td>
+                  <Td>
+                    <div className="flex flex-wrap items-start gap-2">
+                      <Disclosure label="Edit">
+                        <ActionForm action={renameClassAction} extra={{ id: c.id }} resetOnSuccess={false} submitLabel="Save" successMessage="Class saved" className="grid gap-3">
+                          <Field label="Class name" name="name" id={`c-name-${c.id}`} defaultValue={c.name} required />
+                          <Field label="Subject" name="subjectId" id={`c-subject-${c.id}`}>
+                            <select id={`c-subject-${c.id}`} name="subjectId" defaultValue={c.subjectId ?? ""} className={selectClass}>
+                              <option value="">No subject</option>
+                              {subjects.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}
+                            </select>
+                          </Field>
+                        </ActionForm>
+                        <p className="mt-2 text-xs text-slate-500">The teacher and capacity are changed on the class page.</p>
+                      </Disclosure>
+                      <ActionButton action={deleteClassAction} values={{ id: c.id }} label="Delete" ariaLabel={`Delete class ${c.name}`} confirm={`Delete ${c.name}? This only works if nobody is enrolled and it has no assessments, attendance or notices.`} successMessage="Class deleted" />
+                    </div>
+                  </Td>
                 </tr>
               ))}
             </tbody>

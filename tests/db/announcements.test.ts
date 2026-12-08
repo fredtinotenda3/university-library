@@ -125,7 +125,9 @@ describe("archiving", () => {
 
 describe("database guarantees", () => {
   it("cannot edit or delete a notice, only archive it", async () => {
-    await expectDbError(run(admin, (tx) => tx.update(announcements).set({ title: "Edited" })), /permission denied/i);
+    // Only the wording can be corrected; who wrote it and who it is for cannot change.
+    await expectDbError(run(admin, (tx) => tx.update(announcements).set({ authorMembershipId: admin.membershipId })), /permission denied/i);
+    await expectDbError(run(admin, (tx) => tx.update(announcements).set({ classId: null })), /permission denied/i);
     await expectDbError(run(admin, (tx) => tx.delete(announcements)), /permission denied/i);
   });
   it("rejects empty or oversized content directly", async () => {

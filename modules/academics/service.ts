@@ -327,6 +327,7 @@ export interface ClassListItem {
   id: string;
   name: string;
   yearName: string;
+  subjectId: string | null;
   subjectCode: string | null;
   subjectName: string | null;
   teacherName: string | null;
@@ -340,6 +341,7 @@ export async function listClasses(tx: Tx, opts: { yearId?: string } = {}): Promi
       id: classes.id,
       name: classes.name,
       yearName: academicYears.name,
+      subjectId: classes.subjectId,
       subjectCode: subjects.code,
       subjectName: subjects.name,
       teacherName: users.fullName,

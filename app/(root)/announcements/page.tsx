@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ActionForm, { ActionButton, Field, selectClass } from "@/components/admin/ActionForm";
+import Disclosure from "@/components/admin/Disclosure";
+import { updateAnnouncementAction } from "@/modules/manage/actions";
 import { requirePagePermission } from "@/platform/auth/context";
 import { can } from "@/platform/auth/permissions";
 import { inTenant } from "@/modules/library/queries";
@@ -73,7 +75,16 @@ const Page = async ({ searchParams }: Props) => {
                 {/* Rendered as text (React escapes it); line breaks are kept. */}
                 <p className="mt-3 whitespace-pre-wrap break-words">{n.body}</p>
                 {canPost && (ctx.role === "ADMIN" || n.authorMembershipId === ctx.membershipId) && (
-                  <div className="mt-3">
+                  <div className="mt-3 flex flex-wrap items-start gap-2">
+                    <Disclosure label="Edit" tone="dark">
+                      <ActionForm action={updateAnnouncementAction} tone="dark" extra={{ id: n.id }} resetOnSuccess={false} submitLabel="Save changes" successMessage="Notice updated" className="grid gap-3">
+                        <Field label="Title" name="title" id={`n-title-${n.id}`} defaultValue={n.title} required />
+                        <Field label="Notice" name="body" id={`n-body-${n.id}`} required>
+                          <textarea id={`n-body-${n.id}`} name="body" rows={5} required defaultValue={n.body} className="book-form_input w-full rounded-md px-4 py-2" />
+                        </Field>
+                        <p className="text-xs text-light-500">Changing a notice does not re-send any e-mail that already went out.</p>
+                      </ActionForm>
+                    </Disclosure>
                     <ActionButton action={archiveAnnouncementAction} values={{ id: n.id }} label="Archive" ariaLabel={`Archive notice ${n.title}`} confirm="Archive this notice? People will no longer see it." successMessage="Notice archived" />
                   </div>
                 )}

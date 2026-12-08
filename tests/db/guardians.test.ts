@@ -145,7 +145,7 @@ describe("revoking", () => {
 
 describe("database guarantees", () => {
   it("cannot edit or delete a link, only revoke it", async () => {
-    await expectDbError(run(admin, (tx) => tx.update(guardianLinks).set({ relationship: "OTHER" })), /permission denied/i);
+    await expectDbError(run(admin, (tx) => tx.update(guardianLinks).set({ studentMembershipId: kid2.membershipId })), /permission denied/i);
     await expectDbError(run(admin, (tx) => tx.delete(guardianLinks)), /permission denied/i);
   });
   it("rejects bad relationship, self-link and cross-institution links directly", async () => {

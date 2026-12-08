@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/admin/ActionForm";
+import { deleteBookAction } from "@/modules/manage/actions";
 import Header from "@/components/admin/Header";
 import AdminSearch from "@/components/admin/AdminSearch";
 import Pagination from "@/components/Pagination";
@@ -45,7 +47,10 @@ const Page = async ({ searchParams }: Props) => {
                     <Badge tone={b.availableCopies === 0 ? "red" : "green"}>{b.availableCopies} of {b.totalCopies} in</Badge>
                   </Td>
                   <Td className="text-right">
-                    <Link href={`/admin/books/${b.id}/edit`} className="font-semibold text-primary-admin hover:underline" aria-label={`Edit ${b.title}`}>Edit</Link>
+                    <div className="flex items-center justify-end gap-3">
+                      <Link href={`/admin/books/${b.id}/edit`} className="font-semibold text-primary-admin hover:underline" aria-label={`Edit ${b.title}`}>Edit</Link>
+                      <ActionButton action={deleteBookAction} values={{ id: b.id }} label="Delete" ariaLabel={`Delete ${b.title}`} confirm={`Delete “${b.title}”? This only works if it has never been borrowed.`} successMessage="Book deleted" />
+                    </div>
                   </Td>
                 </tr>
               ))}

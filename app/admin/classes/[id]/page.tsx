@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import Header from "@/components/admin/Header";
 import ActionForm, { ActionButton, Field, selectClass } from "@/components/admin/ActionForm";
+import Disclosure from "@/components/admin/Disclosure";
+import { updateSlotAction } from "@/modules/manage/actions";
 import { Table, Th, Td, EmptyRow } from "@/components/ui/table";
 import { requirePagePermission } from "@/platform/auth/context";
 import { inTenant } from "@/modules/library/queries";
@@ -59,7 +61,23 @@ const Page = async ({ params }: Props) => {
                   <Td className="font-semibold">{WEEKDAYS[s.weekday - 1]}</Td>
                   <Td>{s.startTime}–{s.endTime}</Td>
                   <Td>{s.room ?? "—"}</Td>
-                  <Td><ActionButton action={removeSlotAction} values={{ id: s.id }} label="Remove" ariaLabel={`Remove ${WEEKDAYS[s.weekday - 1]} ${s.startTime} session`} confirm="Remove this session?" successMessage="Session removed" /></Td>
+                  <Td>
+                    <div className="flex flex-wrap items-start gap-2">
+                      <Disclosure label="Edit">
+                        <ActionForm action={updateSlotAction} extra={{ id: s.id }} resetOnSuccess={false} submitLabel="Save session" successMessage="Session saved" className="grid gap-3 sm:grid-cols-2">
+                          <Field label="Day" name="weekday" id={`sl-day-${s.id}`}>
+                            <select id={`sl-day-${s.id}`} name="weekday" defaultValue={String(s.weekday)} className={selectClass}>
+                              {WEEKDAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
+                            </select>
+                          </Field>
+                          <Field label="Room" name="room" id={`sl-room-${s.id}`} defaultValue={s.room} />
+                          <Field label="Starts" name="startTime" id={`sl-start-${s.id}`} type="time" defaultValue={s.startTime} required />
+                          <Field label="Ends" name="endTime" id={`sl-end-${s.id}`} type="time" defaultValue={s.endTime} required />
+                        </ActionForm>
+                      </Disclosure>
+                      <ActionButton action={removeSlotAction} values={{ id: s.id }} label="Remove" ariaLabel={`Remove ${WEEKDAYS[s.weekday - 1]} ${s.startTime} session`} confirm="Remove this session?" successMessage="Session removed" />
+                    </div>
+                  </Td>
                 </tr>
               ))}
             </tbody>

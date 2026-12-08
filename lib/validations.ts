@@ -364,3 +364,70 @@ export const deleteAccountSchema = z.object({
   password: z.string().min(1, "Enter your password").max(72),
   confirm: z.literal("DELETE", { message: "Type DELETE to confirm" }),
 });
+
+/* ---------------------- Edit and delete (milestone 15) --------------------- */
+
+const rowId = z.string().uuid();
+
+export const academicYearUpdateSchema = z
+  .object({
+    id: rowId,
+    name: z.string().trim().min(2, "Enter a name, for example 2026").max(100),
+    startDate: isoDate,
+    endDate: isoDate,
+  })
+  .refine((v) => v.endDate > v.startDate, { path: ["endDate"], message: "The end date must be after the start date" });
+
+export const subjectUpdateSchema = subjectSchema.extend({ id: rowId });
+
+export const classRenameSchema = z.object({
+  id: rowId,
+  name: z.string().trim().min(2, "Enter a class name, for example Form 1A").max(255),
+  subjectId: optionalUuid,
+});
+
+export const assessmentUpdateSchema = assessmentSchema.omit({ classId: true }).extend({ id: rowId });
+
+export const announcementUpdateSchema = z.object({
+  id: rowId,
+  title: z.string().trim().min(2, "Enter a title").max(150, "Titles are limited to 150 characters"),
+  body: z.string().trim().min(1, "Write the notice").max(5000, "Notices are limited to 5000 characters"),
+});
+
+export const slotUpdateSchema = z
+  .object({
+    id: rowId,
+    weekday: z.coerce.number().int().min(1, "Choose a day").max(7, "Choose a day"),
+    startTime: hhmm,
+    endTime: hhmm,
+    room: z.preprocess(blankToUndefined, z.string().trim().max(60, "Room names are limited to 60 characters").optional()),
+  })
+  .refine((v) => v.endTime > v.startTime, { path: ["endTime"], message: "The end time must be after the start time" });
+
+export const guardianRelationshipSchema = z.object({
+  id: rowId,
+  relationship: z.enum(["MOTHER", "FATHER", "GUARDIAN", "OTHER"], { message: "Choose the relationship" }),
+});
+
+export const addMemberSchema = z.object({
+  fullName: z.string().trim().min(3, "Name must be at least 3 characters").max(120, "Name is too long"),
+  email: z.string().trim().toLowerCase().email("Enter a valid email").max(254),
+  memberNumber: z.string().trim().min(3, "ID number must be at least 3 characters").max(32, "ID number is too long"),
+  role: z.enum(["MEMBER", "TEACHER"], { message: "Choose a role" }),
+});
+
+export const memberUpdateSchema = z.object({
+  membershipId: rowId,
+  fullName: z.string().trim().min(3, "Name must be at least 3 characters").max(120, "Name is too long"),
+  memberNumber: z
+    .string()
+    .trim()
+    .min(3, "ID number must be at least 3 characters")
+    .max(32, "ID number is too long")
+    .regex(/^[A-Za-z0-9][A-Za-z0-9\-\/ ]*$/, "ID number may use letters, numbers, - or / only"),
+});
+
+export const memberActiveSchema = z.object({
+  membershipId: rowId,
+  active: z.preprocess((v) => v === true || v === "true", z.boolean()),
+});

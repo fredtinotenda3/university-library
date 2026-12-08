@@ -111,7 +111,7 @@ describe("row level security", () => {
 
   it("denies deletes and audit updates at the privilege level", async () => {
     await expectDbError(
-      withTenant(t.db, { institutionId: A.id }, (tx) => tx.delete(books)),
+      withTenant(t.db, { institutionId: A.id }, (tx) => tx.execute(sql`delete from memberships`)),
       /permission denied/i,
     );
     await expectDbError(

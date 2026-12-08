@@ -1,5 +1,9 @@
 import { and, desc, eq, gte, isNull, lte, lt, sql } from "drizzle-orm";
-import { attendanceRecords, classes, enrolments, feeCharges, feePayments, memberships } from "@/database/schema";
+import { academicYears, attendanceRecords, books, borrowRecords, classes, enrolments, feeCharges, feePayments, memberships } from "@/database/schema";
+import { gradeFor, type GradeBand } from "@/modules/academics/grade-calc";
+import { getGradeScale } from "@/modules/academics/grade-scale";
+import { classGradebook } from "@/modules/academics/grades";
+import type { Marker } from "@/modules/academics/attendance";
 import type { Tx } from "@/platform/db/types";
 import { addDays } from "@/platform/time";
 
@@ -156,4 +160,97 @@ export async function financeOverview(tx: Tx, institutionId: string, today: stri
     f.collectionRate = collectionRate(f.charged, f.paid);
   }
   return [...out.values()].sort((a, b) => a.currency.localeCompare(b.currency));
+}
+
+/* ---------------------------- attendance trend ---------------------------- */
+
+/** Attendance rate for each day that has records in the period, oldest first. Days with nothing counted are left out, not drawn as zero. */
+export async function attendanceDaily(tx: Tx, institutionId: string, today: string, days = 30) {
+  const from = addDays(today, -(days - 1));
+  const rows = await tx
+    .select({ date: attendanceRecords.date, status: attendanceRecords.status, n: sql<number>`count(*)::int` })
+    .from(attendanceRecords)
+    .where(and(eq(attendanceRecords.institutionId, institutionId), gte(attendanceRecords.date, from), lte(attendanceRecords.date, today)))
+    .groupBy(attendanceRecords.date, attendanceRecords.status);
+  const per = new Map<string, AttendanceCounts>();
+  for (const r of rows) {
+    const c = per.get(r.date) ?? per.set(r.date, { PRESENT: 0, LATE: 0, ABSENT: 0, EXCUSED: 0 }).get(r.date)!;
+    c[r.status] += r.n;
+  }
+  return [...per.entries()]
+    .map(([date, c]) => ({ date, rate: attendanceRate(c) }))
+    .filter((d): d is { date: string; rate: number } => d.rate !== null)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/* --------------------------------- library -------------------------------- */
+
+export async function libraryOverview(tx: Tx, institutionId: string, today: string) {
+  const months = lastMonths(today, 6);
+  const since = `${months[0]}`;
+  const loans = await tx
+    .select({ month: sql<string>`to_char(date_trunc('month', ${borrowRecords.borrowDate}), 'YYYY-MM-01')`, n: sql<number>`count(*)::int` })
+    .from(borrowRecords)
+    .where(and(eq(borrowRecords.institutionId, institutionId), gte(borrowRecords.borrowDate, sql`${since}::date`)))
+    .groupBy(sql`1`);
+  const byMonth = new Map(loans.map((l) => [l.month, l.n]));
+  const [active] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(borrowRecords)
+    .where(and(eq(borrowRecords.institutionId, institutionId), eq(borrowRecords.status, "BORROWED")));
+  const [overdue] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(borrowRecords)
+    .where(and(eq(borrowRecords.institutionId, institutionId), eq(borrowRecords.status, "BORROWED"), lt(borrowRecords.dueDate, today)));
+  const top = await tx
+    .select({ title: books.title, n: sql<number>`count(*)::int` })
+    .from(borrowRecords)
+    .innerJoin(books, and(eq(books.institutionId, borrowRecords.institutionId), eq(books.id, borrowRecords.bookId)))
+    .where(and(eq(borrowRecords.institutionId, institutionId), gte(borrowRecords.borrowDate, sql`${since}::date`)))
+    .groupBy(books.id, books.title)
+    .orderBy(desc(sql`count(*)`), books.title)
+    .limit(5);
+  return { monthly: months.map((m) => ({ month: m, n: byMonth.get(m) ?? 0 })), active: active!.n, overdue: overdue!.n, top };
+}
+
+/* ------------------------------- performance ------------------------------ */
+
+export const gradeDistribution = (percents: (number | null)[], scale: readonly GradeBand[]) => {
+  const out = new Map<string, number>();
+  for (const b of [...scale].sort((a, b) => b.min - a.min)) out.set(b.grade, 0);
+  for (const p of percents) {
+    const g = gradeFor(p, scale);
+    if (g) out.set(g, (out.get(g) ?? 0) + 1);
+  }
+  return [...out.entries()].map(([grade, n]) => ({ grade, n }));
+};
+
+/** Averages and grade spread for the classes of the current academic year (at most 40). Only students who have at least one mark count. */
+export async function performanceOverview(tx: Tx, who: Marker) {
+  const [year] = await tx
+    .select({ id: academicYears.id, name: academicYears.name })
+    .from(academicYears)
+    .where(and(eq(academicYears.institutionId, who.institutionId), eq(academicYears.isCurrent, true)))
+    .limit(1);
+  if (!year) return null;
+  const list = await tx
+    .select({ id: classes.id, name: classes.name })
+    .from(classes)
+    .where(and(eq(classes.institutionId, who.institutionId), eq(classes.academicYearId, year.id)))
+    .orderBy(classes.name)
+    .limit(40);
+  const { scale } = await getGradeScale(tx, who.institutionId);
+  const all: (number | null)[] = [];
+  const perClass: { name: string; average: number | null; students: number }[] = [];
+  for (const c of list) {
+    const book = await classGradebook(tx, who, c.id);
+    const percents = book.rows.map((r) => r.percent).filter((p): p is number => p !== null);
+    all.push(...percents);
+    perClass.push({
+      name: c.name,
+      students: percents.length,
+      average: percents.length ? Math.round((percents.reduce((s, p) => s + p, 0) / percents.length) * 10) / 10 : null,
+    });
+  }
+  return { yearName: year.name, perClass, distribution: gradeDistribution(all, scale), students: all.length };
 }

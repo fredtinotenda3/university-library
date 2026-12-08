@@ -19,7 +19,7 @@ const Sidebar = ({ switcher, links, institutionName, user }: Props) => {
 
   return (
     <aside className="admin-sidebar print:hidden" aria-label="Admin">
-      <div>
+      <div className="scroll">
         <div className="logo">
           <Image src="/icons/admin/logo.svg" alt="" height={37} width={37} />
           <h1 className="line-clamp-2 text-lg">{institutionName}</h1>
@@ -27,7 +27,7 @@ const Sidebar = ({ switcher, links, institutionName, user }: Props) => {
 
         {switcher && <div className="mt-6 max-md:hidden">{switcher}</div>}
 
-        <nav aria-label="Admin sections" className="mt-10 flex flex-col gap-3">
+        <nav aria-label="Admin sections" className="mt-6 flex flex-col gap-1.5">
           {links.map((link) => {
             const selected = link.route === "/admin" ? pathname === "/admin" : pathname.startsWith(link.route);
             return (

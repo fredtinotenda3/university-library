@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import ActionForm, { Field, selectClass } from "@/components/admin/ActionForm";
+import ActionForm, { ActionButton, Field, selectClass } from "@/components/admin/ActionForm";
+import Disclosure from "@/components/admin/Disclosure";
+import { deleteAssessmentAction, updateAssessmentAction } from "@/modules/manage/actions";
 import { Badge } from "@/components/ui/badge";
 import { requirePagePermission } from "@/platform/auth/context";
 import { inTenant } from "@/modules/library/queries";
@@ -62,6 +64,20 @@ const Page = async ({ params }: Props) => {
                 <div className="flex items-center gap-3">
                   <Badge tone={a.isPublished ? "green" : "amber"}>{a.isPublished ? "published" : "hidden from students"}</Badge>
                   <Link href={`/teach/assessments/${a.id}`} className="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-dark-100">Enter marks</Link>
+                  <Disclosure label="Edit" tone="dark">
+                    <ActionForm action={updateAssessmentAction} tone="dark" extra={{ id: a.id }} resetOnSuccess={false} submitLabel="Save" successMessage="Assessment saved" className="grid gap-3 sm:grid-cols-2">
+                      <Field label="Title" name="title" id={`a-title-${a.id}`} defaultValue={a.title} required />
+                      <Field label="Type" name="kind" id={`a-kind-${a.id}`}>
+                        <select id={`a-kind-${a.id}`} name="kind" defaultValue={a.kind} className={selectClass}>
+                          {ASSESSMENT_KINDS.map((k) => <option key={k} value={k}>{ASSESSMENT_KIND_LABEL[k]}</option>)}
+                        </select>
+                      </Field>
+                      <Field label="Maximum score" name="maxScore" id={`a-max-${a.id}`} type="number" defaultValue={a.maxScore} required />
+                      <Field label="Weight" name="weight" id={`a-weight-${a.id}`} type="number" defaultValue={a.weight} required />
+                      <Field label="Date held" name="heldOn" id={`a-held-${a.id}`} type="date" defaultValue={a.heldOn} />
+                    </ActionForm>
+                  </Disclosure>
+                  <ActionButton action={deleteAssessmentAction} values={{ id: a.id }} label="Delete" ariaLabel={`Delete assessment ${a.title}`} confirm={`Delete ${a.title}? This only works if no marks are recorded.`} successMessage="Assessment deleted" />
                 </div>
               </li>
             ))}

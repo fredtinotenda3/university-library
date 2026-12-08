@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Header from "@/components/admin/Header";
 import ActionForm, { ActionButton, Field, selectClass } from "@/components/admin/ActionForm";
+import Disclosure from "@/components/admin/Disclosure";
+import { updateGuardianRelationshipAction } from "@/modules/manage/actions";
 import { Table, Th, Td, EmptyRow } from "@/components/ui/table";
 import { requirePagePermission } from "@/platform/auth/context";
 import { inTenant } from "@/modules/library/queries";
@@ -33,7 +35,20 @@ const Page = async () => {
                   <Td className="font-semibold">{l.guardianName}</Td>
                   <Td>{l.studentName} ({l.studentNumber})</Td>
                   <Td>{GUARDIAN_RELATIONSHIP_LABEL[l.relationship as keyof typeof GUARDIAN_RELATIONSHIP_LABEL] ?? l.relationship}</Td>
-                  <Td><ActionButton action={revokeLinkAction} values={{ id: l.id }} label="Remove" ariaLabel={`Remove ${l.guardianName} as guardian of ${l.studentName}`} confirm={`Remove ${l.guardianName}'s access to ${l.studentName}?`} successMessage="Link removed" /></Td>
+                  <Td>
+                    <div className="flex flex-wrap items-start gap-2">
+                      <Disclosure label="Edit">
+                        <ActionForm action={updateGuardianRelationshipAction} extra={{ id: l.id }} resetOnSuccess={false} submitLabel="Save" successMessage="Relationship saved" className="grid gap-3">
+                          <Field label="Relationship" name="relationship" id={`g-rel-${l.id}`}>
+                            <select id={`g-rel-${l.id}`} name="relationship" defaultValue={l.relationship} className={selectClass}>
+                              {Object.entries(GUARDIAN_RELATIONSHIP_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                            </select>
+                          </Field>
+                        </ActionForm>
+                      </Disclosure>
+                      <ActionButton action={revokeLinkAction} values={{ id: l.id }} label="Remove" ariaLabel={`Remove ${l.guardianName} as guardian of ${l.studentName}`} confirm={`Remove ${l.guardianName}'s access to ${l.studentName}?`} successMessage="Link removed" />
+                    </div>
+                  </Td>
                 </tr>
               ))}
             </tbody>

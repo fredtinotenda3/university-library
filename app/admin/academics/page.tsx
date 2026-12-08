@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Header from "@/components/admin/Header";
 import ActionForm, { ActionButton, Field } from "@/components/admin/ActionForm";
+import Disclosure from "@/components/admin/Disclosure";
+import { deleteAcademicYearAction, deleteSubjectAction, updateAcademicYearAction, updateSubjectAction } from "@/modules/manage/actions";
 import { Table, Th, Td, EmptyRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { requirePagePermission } from "@/platform/auth/context";
@@ -40,9 +42,19 @@ const Page = async () => {
                   <Td>{y.endDate}</Td>
                   <Td>{y.isCurrent ? <Badge tone="green">current</Badge> : <Badge>past or upcoming</Badge>}</Td>
                   <Td>
-                    {!y.isCurrent && (
-                      <ActionButton action={setCurrentAcademicYearAction} values={{ id: y.id }} label="Make current" ariaLabel={`Make ${y.name} the current academic year`} successMessage="Current year updated" />
-                    )}
+                    <div className="flex flex-wrap items-start gap-2">
+                      {!y.isCurrent && (
+                        <ActionButton action={setCurrentAcademicYearAction} values={{ id: y.id }} label="Make current" ariaLabel={`Make ${y.name} the current academic year`} successMessage="Current year updated" />
+                      )}
+                      <Disclosure label="Edit">
+                        <ActionForm action={updateAcademicYearAction} extra={{ id: y.id }} resetOnSuccess={false} submitLabel="Save" successMessage="Academic year saved" className="grid gap-3">
+                          <Field label="Name" name="name" id={`y-name-${y.id}`} defaultValue={y.name} required />
+                          <Field label="Start date" name="startDate" id={`y-start-${y.id}`} type="date" defaultValue={y.startDate} required />
+                          <Field label="End date" name="endDate" id={`y-end-${y.id}`} type="date" defaultValue={y.endDate} required />
+                        </ActionForm>
+                      </Disclosure>
+                      <ActionButton action={deleteAcademicYearAction} values={{ id: y.id }} label="Delete" ariaLabel={`Delete academic year ${y.name}`} confirm={`Delete ${y.name}? This only works if it has no classes.`} successMessage="Academic year deleted" />
+                    </div>
                   </Td>
                 </tr>
               ))}
@@ -65,10 +77,26 @@ const Page = async () => {
         <h2 id="subjects" className="text-xl font-semibold text-dark-400">Subjects</h2>
         <div className="mt-4">
           <Table caption="Subjects">
-            <thead><tr><Th>Code</Th><Th>Name</Th></tr></thead>
+            <thead><tr><Th>Code</Th><Th>Name</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
             <tbody>
-              {subjects.length === 0 && <EmptyRow cols={2} message="No subjects yet. Add one below." />}
-              {subjects.map((s) => (<tr key={s.id}><Td className="font-semibold">{s.code}</Td><Td>{s.name}</Td></tr>))}
+              {subjects.length === 0 && <EmptyRow cols={3} message="No subjects yet. Add one below." />}
+              {subjects.map((s) => (
+                <tr key={s.id}>
+                  <Td className="font-semibold">{s.code}</Td>
+                  <Td>{s.name}</Td>
+                  <Td>
+                    <div className="flex flex-wrap items-start gap-2">
+                      <Disclosure label="Edit">
+                        <ActionForm action={updateSubjectAction} extra={{ id: s.id }} resetOnSuccess={false} submitLabel="Save" successMessage="Subject saved" className="grid gap-3">
+                          <Field label="Code" name="code" id={`s-code-${s.id}`} defaultValue={s.code} required />
+                          <Field label="Name" name="name" id={`s-name-${s.id}`} defaultValue={s.name} required />
+                        </ActionForm>
+                      </Disclosure>
+                      <ActionButton action={deleteSubjectAction} values={{ id: s.id }} label="Delete" ariaLabel={`Delete subject ${s.code}`} confirm={`Delete ${s.code}? This only works if no class uses it.`} successMessage="Subject deleted" />
+                    </div>
+                  </Td>
+                </tr>
+              ))}
             </tbody>
           </Table>
         </div>
