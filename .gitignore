@@ -47,3 +47,4 @@ dev-users.local.txt
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+demo-users.local.txt
